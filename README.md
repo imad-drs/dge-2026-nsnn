@@ -12,7 +12,7 @@ A prep kit and AI toolbox for a 5-person engineering team competing in **DGE (DÃ
 ```
 plan/          prep-plan (day by day), roles, first-60-minutes, event-day checklist
 workflow/      WORKFLOW.md, desalination worked example, templates/
-practice/      challenge 1 (90-min drill), challenge 2 (4-h mock), rubric, retro log
+practice/      FADERCO/WellTech mock challenge (hybrid: brief + client interview), rubric, retro log
 cheatsheets/   energy numbers, carbon, efficiency, desalination, solar, hydrogen,
                chemistry for engineers, sensors, Algeria context, business, sources
 calc/          dge_calcs.py, dge_calcs.ipynb, dge_calcs.m

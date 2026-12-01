@@ -164,7 +164,7 @@ def desalination_example():
 
 
 def dairy_baseline_example():
-    print("\n=== Practice challenge 2 baseline (dairy) ===")
+    print("\n=== Example baseline (dairy) ===")
     total = co2_from_gas_nm3_t(1_800_000) + co2_from_electricity_t(3_200_000) + co2_from_diesel_t(180_000)
     _p(True, "Total", total, "t CO2/yr")
 
