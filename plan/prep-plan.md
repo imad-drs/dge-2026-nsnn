@@ -25,8 +25,8 @@ Likely themes (from past editions and the 2026 teaser): **energy efficiency, dec
 - [ ] Everyone runs `calc/dge_calcs.py` once and changes one input (15 min). The point is to know the tool exists and works.
 - [ ] Ask the `chemistry-process` agent 5 "dumb" questions each. Chemistry is the gap, close it now.
 
-## Day 3, Sun 29 Nov: Practice challenge 1, the drill (2 h)
-- [ ] Run `practice/challenge-1-drill.md` (90 min, timed). Focus: **dividing tasks and merging work**, not the solution quality.
+## Day 3, Sun 29 Nov: Practice drill (2 h, done)
+- [x] Ran the "20% campus" drill (90 min, timed; file removed after use). Focus: **dividing tasks and merging work**, not the solution quality.
 - [ ] 30 min retro: what was slow, where did people wait on each other, what template was missing. Fix the templates.
 
 ## Day 4, Mon 30 Nov: Tools and pitch skills (2 h)
@@ -36,9 +36,9 @@ Likely themes (from past editions and the 2026 teaser): **energy efficiency, dec
 - [ ] Researcher: build a source list (`cheatsheets/sources.md`): Algerian ministries, Sonelgaz, IEA, IRENA, World Bank data, Google Scholar shortcuts.
 - [ ] Red-teamer: read `practice/rubric.md` and write 15 hard jury questions for the likely themes.
 
-## Day 5, Tue 1 Dec: Practice challenge 2, full mock (4 h + 30 min retro)
-- [ ] Run `practice/challenge-2-mock.md` under real conditions: strict 4-hour timer, real roles, real deliverable, 5-minute pitch at the end.
-- [ ] Score yourselves with `practice/rubric.md`. Use the `devils-advocate-judge` agent too.
+## Day 5, Tue 1 Dec: FADERCO/WellTech mock (3 h 30 + retro, after the 18:00–20:00 coaching session)
+- [ ] Run `practice/mock-faderco-welltech.md`: client interview with Claude as the WellTech contact, strict timer, real roles, 10-minute pitch at the end.
+- [ ] Jury score from the mock file (/100, weighted on client understanding and ROI), plus `practice/rubric.md`. Use the `devils-advocate-judge` agent too.
 - [ ] Retro: update `plan/first-60-minutes.md` with what you learned.
 
 ## Day 6, Wed 2 Dec: Polish and rest (1.5 h max)

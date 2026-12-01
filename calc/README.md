@@ -3,7 +3,7 @@
 | File | Use |
 |---|---|
 | `dge_calcs.py` | Python library: energy, heat, VSD savings, PV/battery/H2 sizing, CO2 by fuel, payback, NPV, IRR, LCOE, abatement cost, sensitivity. Run it to see the desalination example. |
-| `dge_calcs.ipynb` | Notebook: baseline Pareto chart, before/after, economics, tornado chart. **Uses the numbers from practice challenge 2, so do the mock first.** |
+| `dge_calcs.ipynb` | Notebook: baseline Pareto chart, before/after, economics, tornado chart. Uses the example dairy numbers (an earlier practice case). |
 | `dge_calcs.m` | MATLAB versions of the most used formulas. |
 
 ```bash
