@@ -1,0 +1,522 @@
+<title>FADERCO Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one long field manual, sticky chip nav, each official challenge = one "sheet" with diagram + money + roadmap */
+:root{
+  --bg:#f6f7f5; --paper:#ffffff; --fg:#1d2522; --muted:#5d6a65; --line:#d9dfdb;
+  --accent:#0f7a6c; --accent-soft:#dcefeb; --money:#b8641a; --money-soft:#f6e6d6;
+  --warn:#b3261e; --ok:#2e7d32; --pdm:#0f7a6c; --eff:#2d5fa6; --str:#7a4fb0; --soft:#c0507a; --dry:#3c8fa8; --mud:#8a6a3c;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121715; --paper:#1a211e; --fg:#e4ebe7; --muted:#9aa8a2; --line:#2e3834;
+  --accent:#4cc2ad; --accent-soft:#17332d; --money:#e59a52; --money-soft:#3a2a1b;
+  --warn:#ff8a80; --ok:#81c784; --pdm:#4cc2ad; --eff:#7ea6e6; --str:#b393e0; --soft:#e98bb0; --dry:#79c3d8; --mud:#c9a874; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121715; --paper:#1a211e; --fg:#e4ebe7; --muted:#9aa8a2; --line:#2e3834;
+  --accent:#4cc2ad; --accent-soft:#17332d; --money:#e59a52; --money-soft:#3a2a1b;
+  --warn:#ff8a80; --ok:#81c784; --pdm:#4cc2ad; --eff:#7ea6e6; --str:#b393e0; --soft:#e98bb0; --dry:#79c3d8; --mud:#c9a874; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;padding-block:8px 64px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,4vw,2rem);font-weight:800}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0}
+.eyebrow{font:600 .75rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:1.15rem;color:var(--muted);max-width:62ch}
+section{padding-block:40px 8px;border-top:1px solid var(--line);display:grid;gap:18px;scroll-margin-top:64px}
+.hero{display:grid;gap:14px;padding-block:28px 24px}
+nav.chips{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding-block:10px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.chips a{flex:0 0 auto;font:600 .82rem var(--body);color:var(--fg);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper)}
+nav.chips a:hover,nav.chips a:focus-visible{border-color:var(--accent);outline:none}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.grid>*{min-width:0}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:8px;align-content:start}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.rule b.n{font:800 1.6rem/1 var(--display);color:var(--accent)}
+.tag{font:600 .68rem/1 var(--mono);padding:3px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.tag.m{background:var(--money-soft);color:var(--money)}
+.tag.w{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.fig{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+.fig figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+figure{margin:0}
+svg text{font-family:var(--body);fill:var(--fg)}
+svg .mono{font-family:var(--mono)}
+svg .mut{fill:var(--muted)}
+svg .ln{stroke:var(--line);fill:none}
+svg .fg{stroke:var(--fg);fill:none}
+svg .card{fill:var(--paper);stroke:var(--line)}
+svg .bgp{fill:var(--bg)}
+.sheet{border-left:6px solid var(--c);padding-left:16px;display:grid;gap:16px}
+.sheet .head{display:grid;gap:6px}
+.sheet .who{font:600 .8rem var(--mono);color:var(--c);letter-spacing:.08em;text-transform:uppercase}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.kv div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.kv .k{font:600 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kv .v{font:800 1.35rem/1.2 var(--display);color:var(--money);font-variant-numeric:tabular-nums}
+.kv .s{font-size:.85rem;color:var(--muted)}
+ol.road{margin:0;padding:0;list-style:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));counter-reset:s}
+ol.road li{counter-increment:s;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px 10px 44px;position:relative;min-width:0}
+ol.road li::before{content:counter(s);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--paper);font:700 .8rem/22px var(--display);text-align:center}
+ul{margin:0;padding-left:1.1em;display:grid;gap:4px}
+.trap{border:1px dashed var(--warn);border-radius:8px;padding:10px 12px;font-size:.95rem}
+.trap b{color:var(--warn)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--money)}
+tr:last-child td{border-bottom:0}
+.filter{display:flex;flex-wrap:wrap;gap:6px}
+.filter button{font:600 .8rem var(--body);padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--fg);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.filter button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+details summary{cursor:pointer;font-weight:700}
+details p{margin-top:6px;color:var(--fg)}
+.qa{display:grid;gap:8px}
+.timeline{display:grid;gap:0}
+.timeline .row{display:grid;grid-template-columns:88px 1fr;gap:14px;padding-block:10px;border-bottom:1px solid var(--line)}
+.timeline .t{font:600 .85rem var(--mono);color:var(--accent);font-variant-numeric:tabular-nums}
+.small{font-size:.85rem;color:var(--muted)}
+a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){nav.chips a{transition:border-color .15s}}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <span class="eyebrow">DGE Polytech 2026 · jury: FADERCO / WellTech · 3 Dec</span>
+  <h1>FADERCO Field Guide</h1>
+  <p class="lede">Every problem FADERCO has told the world it cares about, drawn on its production chain, priced in dinars, with the angle our sensors team should take and a 3-step roadmap. Open it the minute the brief lands.</p>
+  <p class="small">Tags: <span class="tag">SOURCE</span> public fact · <span class="tag m">ESTIMATE</span> our calc · <span class="tag w">VERIFY</span> not yet checked. All plant numbers assume <b>60,000 t/yr tissue</b>; ask WellTech for the real one.</p>
+</header>
+
+<nav class="chips" aria-label="Sections">
+  <a href="#rules">3 rules</a><a href="#chain">The chain</a><a href="#money">Money</a>
+  <a href="#pdm">Predictive Maint.</a><a href="#eff">Effluent</a><a href="#str">EcoStrength</a><a href="#soft">Soft Touch</a><a href="#dry">DryCore</a><a href="#mud">Sludge</a>
+  <a href="#other">Other problems</a><a href="#day">Day plan</a><a href="#ask">Ask WellTech</a><a href="#qa">Jury Q&amp;A</a><a href="#sources">Sources</a>
+</nav>
+
+<section id="rules">
+  <span class="eyebrow">Read this first</span>
+  <h2>Three rules for tomorrow</h2>
+  <div class="grid">
+    <div class="box rule"><b class="n">1</b><div><h3>Fibre is the money, energy is not</h3><p>At Algerian prices a 1% fibre saving is about <b>77 M DA/yr</b>. A 10% gas saving is about <b>3 M DA/yr</b>. Lead with fibre, stops and quality.</p></div></div>
+    <div class="box rule"><b class="n">2</b><div><h3>FADERCO already wrote the brief</h3><p>Their 6 official challenges (Oct 2026) repeat their 2025 research list. The DGE case will very likely be one of them or a mix.</p></div></div>
+    <div class="box rule"><b class="n">3</b><div><h3>Our edge is measurement</h3><p>Chemistry teams will invent coatings and enzymes. We win with: "you can't improve what you don't measure online", plus a working demo and a DA figure.</p></div></div>
+  </div>
+  <div class="box"><h3>How FADERCO scores on Soolvit (same 8 criteria on every challenge)</h3>
+    <p>Problem relevance · quality &amp; feasibility · <b>technology maturity (prototype preferred)</b> · innovation incl. sustainability · team · clear presentation · <b>fits existing industrial processes</b> · impact on perceived quality and user experience. <span class="tag">SOURCE: soolvit.com</span></p>
+    <p class="small">The DGE coach adds: understand the client's problem and its business impact, then prove the ROI.</p>
+  </div>
+</section>
+
+<section id="chain">
+  <span class="eyebrow">Where problems live</span>
+  <h2>The tissue chain, with the 6 challenges on it</h2>
+  <figure class="fig">
+  <svg viewBox="0 0 900 430" role="img" aria-label="Diagram of FADERCO's tissue production chain from fibre to customer, with the wastewater line below and the six official challenges placed on their stages">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--muted)"/></marker></defs>
+    <!-- main line boxes -->
+    <g>
+      <rect class="card" x="10" y="70" width="120" height="70" rx="8"/><text x="70" y="98" text-anchor="middle" font-weight="700">Fibre</text><text x="70" y="118" text-anchor="middle" class="mut" font-size="12">recycled paper</text><text x="70" y="132" text-anchor="middle" class="mut" font-size="12">+ imported pulp</text>
+      <rect class="card" x="160" y="70" width="120" height="70" rx="8"/><text x="220" y="98" text-anchor="middle" font-weight="700">Stock prep</text><text x="220" y="118" text-anchor="middle" class="mut" font-size="12">pulper, cleaning,</text><text x="220" y="132" text-anchor="middle" class="mut" font-size="12">refining</text>
+      <rect class="card" x="310" y="50" width="230" height="110" rx="8"/><text x="425" y="72" text-anchor="middle" font-weight="700">Tissue machine</text>
+      <text x="350" y="100" text-anchor="middle" font-size="12">Former</text><text x="410" y="100" text-anchor="middle" font-size="12">Press</text>
+      <circle cx="480" cy="110" r="30" style="fill:var(--bg);stroke:var(--fg)"/><text x="480" y="114" text-anchor="middle" font-size="12" font-weight="700">Yankee</text>
+      <path d="M452 92 Q480 74 508 92" style="fill:none;stroke:var(--money);stroke-width:3"/><text x="512" y="88" font-size="11" class="mut">hood</text>
+      <text x="380" y="146" text-anchor="middle" class="mut" font-size="11">felts · vacuum pumps</text>
+      <rect class="card" x="570" y="70" width="100" height="70" rx="8"/><text x="620" y="98" text-anchor="middle" font-weight="700">Parent reel</text><text x="620" y="118" text-anchor="middle" class="mut" font-size="12">jumbo roll</text>
+      <rect class="card" x="700" y="70" width="190" height="70" rx="8"/><text x="795" y="98" text-anchor="middle" font-weight="700">Converting → pack → ship</text><text x="795" y="118" text-anchor="middle" class="mut" font-size="12">rewind, emboss, log saw,</text><text x="795" y="132" text-anchor="middle" class="mut" font-size="12">wrap, 2,500+ containers/yr</text>
+      <line x1="130" y1="105" x2="158" y2="105" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+      <line x1="280" y1="105" x2="308" y2="105" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+      <line x1="540" y1="105" x2="568" y2="105" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+      <line x1="670" y1="105" x2="698" y2="105" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+    </g>
+    <!-- utilities -->
+    <rect x="310" y="185" width="580" height="34" rx="6" style="fill:var(--money-soft)"/>
+    <text x="320" y="207" font-size="13" style="fill:var(--money)" font-weight="700">Energy: electricity ~1,000 kWh/t (drives, vacuum, refiners) · gas ~1,900 kWh/t (hood + Yankee steam)</text>
+    <!-- water line -->
+    <path d="M220 140 L220 300" style="stroke:var(--eff);stroke-dasharray:5 4;fill:none" marker-end="url(#ar)"/>
+    <path d="M425 160 L425 245 L240 245" style="stroke:var(--eff);stroke-dasharray:5 4;fill:none"/>
+    <text x="300" y="238" font-size="11" style="fill:var(--eff)">white water / rejects</text>
+    <rect class="card" x="150" y="300" width="140" height="60" rx="8"/><text x="220" y="326" text-anchor="middle" font-weight="700">Primary</text><text x="220" y="344" text-anchor="middle" class="mut" font-size="12">screen, DAF, settler</text>
+    <rect class="card" x="330" y="300" width="160" height="60" rx="8"/><text x="410" y="326" text-anchor="middle" font-weight="700">Biological basins</text><text x="410" y="344" text-anchor="middle" class="mut" font-size="12">aeration, bacteria eat COD</text>
+    <rect class="card" x="530" y="300" width="120" height="60" rx="8"/><text x="590" y="326" text-anchor="middle" font-weight="700">Discharge</text><text x="590" y="344" text-anchor="middle" class="mut" font-size="12">COD limit</text>
+    <rect class="card" x="150" y="385" width="140" height="38" rx="8"/><text x="220" y="409" text-anchor="middle" font-weight="700">Sludge</text>
+    <line x1="290" y1="330" x2="328" y2="330" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+    <line x1="490" y1="330" x2="528" y2="330" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+    <line x1="220" y1="360" x2="220" y2="383" style="stroke:var(--muted)" marker-end="url(#ar)"/>
+    <path d="M410 360 L410 404 L292 404" style="stroke:var(--muted);fill:none" marker-end="url(#ar)"/>
+    <!-- challenge badges -->
+    <g font-size="12" font-weight="700">
+      <rect x="330" y="10" width="200" height="26" rx="13" style="fill:var(--pdm)"/><text x="430" y="28" text-anchor="middle" style="fill:var(--paper)">1 Predictive Maintenance</text>
+      <rect x="560" y="10" width="150" height="26" rx="13" style="fill:var(--str)"/><text x="635" y="28" text-anchor="middle" style="fill:var(--paper)">3 EcoStrength</text>
+      <rect x="720" y="10" width="80" height="26" rx="13" style="fill:var(--soft)"/><text x="760" y="28" text-anchor="middle" style="fill:var(--paper)">4 Soft</text>
+      <rect x="808" y="10" width="82" height="26" rx="13" style="fill:var(--dry)"/><text x="849" y="28" text-anchor="middle" style="fill:var(--paper)">6 DryCore</text>
+      <rect x="680" y="315" width="200" height="26" rx="13" style="fill:var(--eff)"/><text x="780" y="333" text-anchor="middle" style="fill:var(--paper)">2 Effluent optimisation</text>
+      <rect x="310" y="390" width="0" height="0"/>
+      <rect x="20" y="390" width="120" height="26" rx="13" style="fill:var(--mud)"/><text x="80" y="408" text-anchor="middle" style="fill:var(--paper)">5 Sludge</text>
+    </g>
+    <line x1="680" y1="328" x2="652" y2="328" style="stroke:var(--eff)"/>
+    <text x="20" y="300" font-size="11" class="mut">PdM also covers converting</text><text x="20" y="314" font-size="11" class="mut">lines and basin blowers</text>
+  </svg>
+  <figcaption>Numbers on badges = our ranking for a sensors team. Energy figures: Toscotec benchmark <span class="tag">SOURCE</span>.</figcaption>
+  </figure>
+  <div class="box"><h3>FADERCO in 6 facts</h3>
+    <ul>
+      <li>Founded 1986, ~3,000 staff, 11 brands, ~$180M revenue (2020) <span class="tag">SOURCE: TSA Nov 2026</span></li>
+      <li>Sétif 4 tissue unit, Valmet: 30 kt/yr + 30 kt/yr, made from recycled paper per press <span class="tag">SOURCE: Algerie360, TSA</span></li>
+      <li>New Valmet line at Warrak Mostaganem, +65–70 kt/yr, start 2028, export only for 3 years <span class="tag">SOURCE: TSA</span></li>
+      <li>Converting on Gambini lines <span class="tag">SOURCE: Tissue World</span></li>
+      <li>2,500+ containers to 20+ countries in 2026; target 25% of revenue from export by 2028 <span class="tag">SOURCE: TSA</span></li>
+      <li>Own wastewater plants with biological basins at FADERCO and WARAK <span class="tag">SOURCE: 2025 school email</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="money">
+  <span class="eyebrow">Where the dinars are</span>
+  <h2>What each lever is worth per year</h2>
+  <figure class="fig">
+  <svg viewBox="0 0 760 370" role="img" aria-label="Bar chart of yearly value of each improvement lever in million dinars">
+    <!-- scale: 0..150 M DA -> x 230..730 (3.333 px per M) -->
+    <g class="mono" font-size="11">
+      <line x1="230" y1="20" x2="230" y2="330" class="ln"/><text x="230" y="350" text-anchor="middle" class="mut">0</text>
+      <line x1="396.7" y1="20" x2="396.7" y2="330" class="ln"/><text x="396.7" y="350" text-anchor="middle" class="mut">50</text>
+      <line x1="563.3" y1="20" x2="563.3" y2="330" class="ln"/><text x="563.3" y="350" text-anchor="middle" class="mut">100</text>
+      <line x1="730" y1="20" x2="730" y2="330" class="ln"/><text x="730" y="350" text-anchor="middle" class="mut">150 M DA/yr</text>
+    </g>
+    <g font-size="13">
+      <!-- PdM range 36-110 -->
+      <text x="220" y="45" text-anchor="end">Predictive maint. (−30% failure stops)</text>
+      <rect x="230" y="32" width="120" height="20" style="fill:var(--pdm);opacity:.35"/><rect x="350" y="32" width="246.7" height="20" style="fill:var(--pdm);opacity:.75"/>
+      <text x="602" y="47" class="mono" font-size="12">36–110</text>
+      <text x="220" y="83" text-anchor="end">Halve broke (6% → 3%)</text>
+      <rect x="230" y="70" width="323.3" height="20" style="fill:var(--money)"/><text x="559" y="85" class="mono" font-size="12">97</text>
+      <text x="220" y="121" text-anchor="end">Container fill +10%</text>
+      <rect x="230" y="108" width="280" height="20" style="fill:var(--money)"/><text x="516" y="123" class="mono" font-size="12">84</text>
+      <text x="220" y="159" text-anchor="end">Fibre −1% (EcoStrength)</text>
+      <rect x="230" y="146" width="256.7" height="20" style="fill:var(--str)"/><text x="492" y="161" class="mono" font-size="12">77</text>
+      <text x="220" y="197" text-anchor="end">Sludge disposal avoided</text>
+      <rect x="230" y="184" width="96" height="20" style="fill:var(--mud)"/><text x="332" y="199" class="mono" font-size="12">29</text>
+      <text x="220" y="235" text-anchor="end">Electricity −5%</text>
+      <rect x="230" y="222" width="55" height="20" style="fill:var(--muted)"/><text x="291" y="237" class="mono" font-size="12">16</text>
+      <text x="220" y="273" text-anchor="end">Gas −10% (×3 if subsidy cut)</text>
+      <rect x="230" y="260" width="11" height="20" style="fill:var(--muted)"/><rect x="241" y="260" width="22" height="20" style="fill:var(--muted);opacity:.35"/><text x="269" y="275" class="mono" font-size="12">3 (10)</text>
+      <text x="220" y="311" text-anchor="end">Effluent: fines / shutdown</text>
+      <rect x="230" y="298" width="500" height="20" style="fill:none;stroke:var(--eff);stroke-dasharray:4 3"/><text x="480" y="313" text-anchor="middle" font-size="12" style="fill:var(--eff)">risk, not a yearly saving: a shutdown stops all revenue</text>
+    </g>
+  </svg>
+  <figcaption><span class="tag m">ESTIMATE</span> 60 kt/yr · pulp $900/t · 135 DA/$ · margin $400/t · electricity 5.5 DA/kWh · gas 3 DA/Nm³ · freight ~$2,500 per 40' container · downtime 2–6% of revenue <span class="tag">SOURCE: Valmet/APQC</span>, half of it from equipment failure. Change these with WellTech's real figures and every bar moves.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 1 PdM ============ -->
+<section id="pdm">
+<div class="sheet" style="--c:var(--pdm)">
+  <div class="head"><span class="who">Official challenge 1 of 6 · our #1</span><h2>Predictive Maintenance</h2>
+  <p class="lede">New in 2026: it was not on the 2025 list. No public Soolvit page, so the scope is open. It fits a sensors team best, and our mock challenge already rehearsed it.</p></div>
+  <figure class="fig">
+  <svg viewBox="0 0 760 300" role="img" aria-label="P-F curve: equipment condition drops over time; sensors detect the potential failure early, giving a warning window before functional failure">
+    <line x1="70" y1="30" x2="70" y2="250" class="fg"/><line x1="70" y1="250" x2="730" y2="250" class="fg"/>
+    <text x="20" y="140" transform="rotate(-90 20 140)" text-anchor="middle" class="mut" font-size="13">Machine condition</text>
+    <text x="400" y="285" text-anchor="middle" class="mut" font-size="13">Time →</text>
+    <path d="M70 60 L360 66 C450 72 520 110 570 170 C600 210 620 235 640 248" style="fill:none;stroke:var(--pdm);stroke-width:3"/>
+    <circle cx="380" cy="68" r="6" style="fill:var(--pdm)"/><text x="380" y="50" text-anchor="middle" font-weight="700" font-size="13">P: vibration / current / temp starts to drift</text>
+    <circle cx="540" cy="130" r="6" style="fill:var(--money)"/><text x="552" y="125" font-size="12">noise, heat, operator notices</text>
+    <circle cx="640" cy="248" r="7" style="fill:var(--warn)"/><text x="640" y="232" text-anchor="end" font-weight="700" font-size="13" style="fill:var(--warn)">F: breakdown → line stops</text>
+    <line x1="380" y1="200" x2="640" y2="200" style="stroke:var(--pdm);stroke-width:2"/><line x1="380" y1="192" x2="380" y2="208" style="stroke:var(--pdm);stroke-width:2"/><line x1="640" y1="192" x2="640" y2="208" style="stroke:var(--pdm);stroke-width:2"/>
+    <text x="510" y="220" text-anchor="middle" font-size="13" style="fill:var(--pdm)" font-weight="700">warning window = planned repair</text>
+    <text x="90" y="110" font-size="12" class="mut">Today: repair after F</text><text x="90" y="126" font-size="12" class="mut">(or change parts by calendar)</text>
+  </svg>
+  <figcaption>P-F curve. The product is the length of the warning window. Say it in hours: "we warn 48 h before the pump fails".</figcaption>
+  </figure>
+  <div class="kv">
+    <div><span class="k">Downtime cost</span><span class="v">240–730 M DA</span><span class="s">2–6% of ~12 bn DA tissue revenue/yr</span></div>
+    <div><span class="k">Realistic PdM gain</span><span class="v">36–110 M DA/yr</span><span class="s">failure half of stops × −30%</span></div>
+    <div><span class="k">Mock plant figure</span><span class="v">148 M DA/yr</span><span class="s">our 1 Dec drill, not real data</span></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Asset</th><th>How it fails</th><th>Sensor (cheap first)</th><th>Why pick it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Vacuum pumps</b></td><td>Bearing wear, cavitation, seal water loss</td><td>Vibration (MEMS accel), motor current, seal-water flow</td><td>Fail often, stop the line, easy to instrument. <b>Our pick.</b></td></tr>
+      <tr><td><b>Press felts</b></td><td>Fill up, lose dewatering → wet sheet, breaks, more gas</td><td>Vacuum level, felt moisture, dryness after press</td><td>Links maintenance to energy and breaks</td></tr>
+      <tr><td>Yankee dryer</td><td>Bearing, thermal stress, coating, blade chatter</td><td>Bearing temp, vibration, surface temp profile</td><td>Huge consequence but rare, often already monitored by Valmet</td></tr>
+      <tr><td>Hood fans, refiners</td><td>Imbalance, plate wear</td><td>Vibration, kW per tonne</td><td>Medium</td></tr>
+      <tr><td>Converting (Gambini)</td><td>Log-saw blade, embosser, glue, jams</td><td>Current, counters, camera</td><td>Bottleneck of OEE, mostly manual records</td></tr>
+      <tr><td>Basin blowers / pumps</td><td>Bearing, clogging</td><td>Vibration, pressure</td><td>Bridges to the Effluent challenge</td></tr>
+    </tbody></table></div>
+  <ol class="road">
+    <li><b>Log &amp; price stops.</b> Pull 6–12 months of stop history from the DCS / maintenance book. Pareto in DA, not in hours.</li>
+    <li><b>Instrument the top 2 assets.</b> Vibration + current on vacuum pumps, ESP32 edge node, simple threshold then anomaly model.</li>
+    <li><b>Prove the window.</b> Show lead time and false alarms on a pilot, then roll out to Mostaganem from day 1 (2028).</li>
+  </ol>
+  <div class="trap"><b>Trap:</b> every ESP32 team will pitch "vibration sensor + AI". Stand out with the asset choice by cost per hour stopped, the warning time in hours, false-alarm rate, and how it plugs into their existing DCS (Soolvit criterion).</div>
+</div>
+</section>
+
+<!-- ============ 2 Effluent ============ -->
+<section id="eff">
+<div class="sheet" style="--c:var(--eff)">
+  <div class="head"><span class="who">Official challenge 2 of 6</span><h2>Effluent Treatment optimisation</h2>
+  <p class="lede">Merges two 2025 topics: a new adsorbent to cut COD, and enzymes for the biological basins of FADERCO and WARAK. COD (DCO in French) = how much oxygen the dissolved dirt would eat in a river. Bacteria in the basins eat it if they get enough oxygen, nutrients and a steady load.</p></div>
+  <figure class="fig">
+  <svg viewBox="0 0 760 250" role="img" aria-label="Illustrative chart: outlet COD varies over a week with peaks crossing the legal limit after production changes">
+    <line x1="60" y1="20" x2="60" y2="200" class="fg"/><line x1="60" y1="200" x2="730" y2="200" class="fg"/>
+    <text x="20" y="110" transform="rotate(-90 20 110)" text-anchor="middle" class="mut" font-size="12">COD out, mg/L</text>
+    <g class="mono mut" font-size="11"><text x="52" y="204" text-anchor="end">0</text><text x="52" y="124" text-anchor="end">120</text><text x="52" y="44" text-anchor="end">240</text></g>
+    <line x1="60" y1="120" x2="730" y2="120" style="stroke:var(--warn);stroke-dasharray:6 4"/><text x="726" y="113" text-anchor="end" font-size="12" style="fill:var(--warn)">limit ~120 mg/L (verify)</text>
+    <path d="M60 160 L120 150 L170 155 L200 95 L230 140 L300 150 L360 148 L400 80 L430 70 L460 135 L540 150 L600 145 L640 100 L670 140 L730 150" style="fill:none;stroke:var(--eff);stroke-width:2.5"/>
+    <g font-size="11"><text x="200" y="88" text-anchor="middle">grade change</text><text x="430" y="62" text-anchor="middle">pulper wash / starch</text><text x="640" y="92" text-anchor="middle">aerator trip</text></g>
+    <g class="mut" font-size="11"><text x="90" y="218">Mon</text><text x="190" y="218">Tue</text><text x="290" y="218">Wed</text><text x="390" y="218">Thu</text><text x="490" y="218">Fri</text><text x="590" y="218">Sat</text><text x="690" y="218">Sun</text></g>
+    <text x="400" y="244" text-anchor="middle" class="mut" font-size="11">Illustrative shape, not FADERCO data. Lab tests once a day miss these peaks.</text>
+  </svg>
+  </figure>
+  <div class="kv">
+    <div><span class="k">Typical load (recycled fibre)</span><span class="v">~7.5 kg COD/t</span><span class="s">BioResources 2024 citing Chen 2015</span></div>
+    <div><span class="k">Algerian limit</span><span class="v">~120 mg/L</span><span class="s">Décret 06-141 <span class="tag w">VERIFY</span></span></div>
+    <div><span class="k">What's at stake</span><span class="v">Licence to operate</span><span class="s">fines, inspection, forced stop</span></div>
+  </div>
+  <div class="grid">
+    <div class="box"><h3>Why basins underperform</h3><ul><li>Load shocks from grade changes and washes</li><li>Oxygen not controlled: aerators run flat out or not enough</li><li>Low nitrogen/phosphorus (paper effluent is carbon-rich)</li><li>Temperature swings (Sétif winters)</li></ul></div>
+    <div class="box"><h3>Sensors that matter</h3><ul><li>Dissolved oxygen (DO) per basin</li><li>pH, temperature, ORP</li><li>UV254 or turbidity as a live proxy for COD</li><li>Inlet flow + blower current</li></ul></div>
+  </div>
+  <ol class="road">
+    <li><b>See the peaks.</b> Online COD proxy at inlet and outlet; tie each peak to a production event.</li>
+    <li><b>Control the basin.</b> DO-based aeration on demand + nutrient dosing. Saves blower kWh and stabilises bacteria.</li>
+    <li><b>Then test their chemistry.</b> Adsorbent or enzymes on a stable baseline, so the gain can be proved.</li>
+  </ol>
+  <div class="trap"><b>Trap:</b> pitching a new enzyme or adsorbent with no lab. Our line: "an enzyme can't be judged on an unstable basin; we give you the stable, measured baseline first".</div>
+</div>
+</section>
+
+<!-- ============ 3 EcoStrength ============ -->
+<section id="str">
+<div class="sheet" style="--c:var(--str)">
+  <div class="head"><span class="who">Official challenge 3 of 6</span><h2>EcoStrength</h2>
+  <p class="lede">Soolvit: raise dry and wet strength of tissue <b>without more fibre, grammage or density</b>, keep softness, and fit existing lines. Chemistry teams will answer with additives. Our answer: most mills already give fibre away to stay safe on spec.</p></div>
+  <figure class="fig">
+  <svg viewBox="0 0 760 280" role="img" aria-label="Two grammage distributions: a wide one forcing a high target and a tight one allowing a lower target; the gap is fibre saved">
+    <line x1="40" y1="230" x2="730" y2="230" class="fg"/>
+    <line x1="200" y1="30" x2="200" y2="230" style="stroke:var(--warn);stroke-dasharray:6 4"/><text x="196" y="44" text-anchor="end" font-size="12" style="fill:var(--warn)">spec minimum</text>
+    <!-- wide: centre 500 sigma ~ 80 ; tight: centre 380 sigma 45 -->
+    <path d="M180 229 C300 228 380 120 500 70 C620 120 700 228 820 229" style="fill:var(--muted);opacity:.18;stroke:var(--muted);stroke-width:2"/>
+    <path d="M250 229 C310 228 340 60 380 40 C420 60 450 228 510 229" style="fill:var(--str);opacity:.28;stroke:var(--str);stroke-width:2.5"/>
+    <line x1="500" y1="70" x2="500" y2="230" style="stroke:var(--muted);stroke-dasharray:3 3"/><line x1="380" y1="40" x2="380" y2="230" style="stroke:var(--str);stroke-dasharray:3 3"/>
+    <text x="510" y="80" font-size="12" class="mut">today: wide spread → aim high</text>
+    <text x="250" y="34" font-size="12" style="fill:var(--str)" font-weight="700">tight control → aim lower</text>
+    <line x1="385" y1="255" x2="495" y2="255" style="stroke:var(--money);stroke-width:2"/><path d="M385 250 L385 260 M495 250 L495 260" style="stroke:var(--money);stroke-width:2"/>
+    <text x="440" y="274" text-anchor="middle" font-weight="700" font-size="13" style="fill:var(--money)">fibre given away</text>
+    <text x="60" y="250" class="mut" font-size="12">grammage, g/m² →</text>
+  </svg>
+  <figcaption>Illustrative. Example: spec min 16.5 g/m², σ 0.4 → aim 17.3; σ 0.25 → aim 17.0 → <b>1.7% less fibre ≈ 130 M DA/yr</b> <span class="tag m">ESTIMATE</span>.</figcaption>
+  </figure>
+  <div class="grid">
+    <div class="box"><h3>Where giveaway hides</h3><ul><li>Grammage on the tissue machine (cross and machine direction)</li><li>Roll length and sheet count in converting</li><li>Roll diameter / firmness (customers judge by size)</li><li>Strength: over-refining "to be safe" costs kWh and softness</li></ul></div>
+    <div class="box"><h3>Strength without fibre</h3><ul><li>Measure strength per reel, not per day</li><li>Control refining on a strength signal</li><li>Wet-strength resin dosing on demand</li><li>Fibre mix: long fibre only where it pays</li></ul></div>
+  </div>
+  <ol class="road">
+    <li><b>Measure the spread.</b> 2σ of grammage and strength per reel and per converting line.</li>
+    <li><b>Tighten the loop.</b> Better control or alarms on the worst variable.</li>
+    <li><b>Lower the target.</b> Bank the saved margin as fibre, in DA, every month.</li>
+  </ol>
+  <div class="trap"><b>Challenge to us:</b> Valmet lines come with a quality scanner (QCS), so machine grammage may already be tight. If WellTech says so, move the argument to converting giveaway (roll length, diameter), which is usually checked by hand.</div>
+</div>
+</section>
+
+<!-- ============ 4 Soft Touch ============ -->
+<section id="soft">
+<div class="sheet" style="--c:var(--soft)">
+  <div class="head"><span class="who">Official challenge 4 of 6</span><h2>Soft Touch</h2>
+  <p class="lede">2025 wording: improve perceived softness without losing strength or adding grammage, with a nanostructured coating at the end of the line. No public page. Softness is what the customer feels on the shelf, so it decides export wins against European brands.</p></div>
+  <figure class="fig">
+  <svg viewBox="0 0 760 270" role="img" aria-label="Trade-off curve between strength and softness; refining moves along the curve, better process control or coating moves the curve outward">
+    <line x1="70" y1="20" x2="70" y2="220" class="fg"/><line x1="70" y1="220" x2="720" y2="220" class="fg"/>
+    <text x="400" y="250" text-anchor="middle" class="mut" font-size="12">Softness →</text>
+    <text x="24" y="120" transform="rotate(-90 24 120)" text-anchor="middle" class="mut" font-size="12">Strength →</text>
+    <path d="M100 50 C250 60 420 120 600 210" style="fill:none;stroke:var(--muted);stroke-width:2.5"/>
+    <path d="M140 35 C320 40 500 100 690 200" style="fill:none;stroke:var(--soft);stroke-width:3"/>
+    <circle cx="300" cy="86" r="7" style="fill:var(--muted)"/><text x="310" y="108" font-size="12" class="mut">today</text>
+    <path d="M300 86 L380 70" style="stroke:var(--soft);stroke-width:2" marker-end="url(#ar)"/>
+    <text x="480" y="62" font-size="12" style="fill:var(--soft)" font-weight="700">goal: move the curve, not slide on it</text>
+    <text x="520" y="190" font-size="12" class="mut">more refining slides you up-left,</text><text x="520" y="206" font-size="12" class="mut">less slides you down-right</text>
+  </svg>
+  </figure>
+  <div class="grid">
+    <div class="box"><h3>Why softness varies</h3><ul><li>Creping: blade angle, wear, Yankee coating</li><li>Refining level and fibre mix (short hardwood = soft)</li><li>Recycled fibre is harsher, with fines and ash</li><li>Embossing pattern and calendering in converting</li></ul></div>
+    <div class="box"><h3>How it's measured</h3><ul><li>Hand-feel panels (slow, subjective)</li><li>Lab softness analyser (acoustic "TS7"-type, per sample)</li><li>Proxy online: crepe frequency, bulk, blade age <span class="tag m">IDEA</span></li></ul></div>
+  </div>
+  <ol class="road">
+    <li><b>Make softness a number.</b> Lab device or proxy per reel; build the baseline.</li>
+    <li><b>Find the drivers.</b> Correlate with blade age, coating dosing, refining kWh/t.</li>
+    <li><b>Then add the coating.</b> A coating is proven only against a measured baseline.</li>
+  </ol>
+  <div class="trap"><b>Trap:</b> "nano-coating" with no supplier, cost per tonne or food-contact / skin safety data. If we mention one, give the cost in DA per tonne and say who makes it.</div>
+</div>
+</section>
+
+<!-- ============ 5 DryCore ============ -->
+<section id="dry">
+<div class="sheet" style="--c:var(--dry)">
+  <div class="head"><span class="who">Official challenge 6 of 6 · low fit</span><h2>DryCore</h2>
+  <p class="lede">Soolvit: better absorption and moisture spread in paper <b>and hygiene products</b>, less wet feeling on skin. "Hygiene products" means nappies too. It's a materials problem, so we keep it short.</p></div>
+  <figure class="fig">
+  <svg viewBox="0 0 760 210" role="img" aria-label="Cross-section of an absorbent product: top sheet, distribution layer and core, with liquid spreading sideways before going down">
+    <rect x="60" y="40" width="640" height="26" rx="4" style="fill:var(--dry);opacity:.25"/><text x="710" y="58" font-size="12">top sheet: stay dry</text>
+    <rect x="60" y="70" width="640" height="30" rx="4" style="fill:var(--dry);opacity:.45"/><text x="710" y="90" font-size="12">spread layer</text>
+    <rect x="60" y="104" width="640" height="56" rx="4" style="fill:var(--dry);opacity:.75"/><text x="710" y="137" font-size="12">core: store</text>
+    <path d="M380 10 L380 60" style="stroke:var(--eff);stroke-width:3" marker-end="url(#ar)"/>
+    <path d="M380 84 L250 84 M380 84 L510 84" style="stroke:var(--eff);stroke-width:2" marker-end="url(#ar)"/>
+    <path d="M250 90 L250 130 M510 90 L510 130" style="stroke:var(--eff);stroke-width:2" marker-end="url(#ar)"/>
+    <text x="380" y="190" text-anchor="middle" class="mut" font-size="12">Good product = fast in, sideways spread, stored deep. Tissue towel: grams of water per gram of paper, and speed.</text>
+  </svg>
+  </figure>
+  <ol class="road">
+    <li><b>Test bench.</b> Absorption capacity (g/g) and speed per reel or nappy batch.</li>
+    <li><b>Link to process.</b> Refining, embossing, wet-strength dosing, core design.</li>
+    <li><b>Only then materials.</b> New fibre structure or layer, with a supplier and cost.</li>
+  </ol>
+  <div class="trap"><b>Our angle if forced:</b> a cheap wetness sensor test rig that scores every batch, replacing slow manual tests.</div>
+</div>
+</section>
+
+<!-- ============ 6 Sludge ============ -->
+<section id="mud">
+<div class="sheet" style="--c:var(--mud)">
+  <div class="head"><span class="who">Official challenge 5 of 6</span><h2>Valorisation des boues (sludge)</h2>
+  <p class="lede">Soolvit: cut sludge sent to disposal, make energy / agronomic / industrial by-products, improve dewatering and stabilisation, prove it at industrial scale. Paper sludge is mostly fibre, fillers (clay, chalk) and bacteria, and above all water.</p></div>
+  <figure class="fig">
+  <svg viewBox="0 0 760 270" role="img" aria-label="Bar chart: tonnes of sludge to handle per year shrink from 80,000 at 3 percent dry to 6,000 at 40 percent dry; then routes to cement, bricks, compost, absorbent">
+    <!-- scale 0..80000 -> 0..300 px -->
+    <g font-size="12">
+      <text x="140" y="45" text-anchor="end">From settler, 3% dry</text><rect x="150" y="30" width="300" height="22" style="fill:var(--mud);opacity:.35"/><text x="458" y="46" class="mono">80,000 t</text>
+      <text x="140" y="85" text-anchor="end">After press, 25% dry</text><rect x="150" y="70" width="36" height="22" style="fill:var(--mud);opacity:.65"/><text x="194" y="86" class="mono">9,600 t</text>
+      <text x="140" y="125" text-anchor="end">Better press, 40% dry</text><rect x="150" y="110" width="22.5" height="22" style="fill:var(--mud)"/><text x="180" y="126" class="mono">6,000 t</text>
+    </g>
+    <text x="150" y="158" class="mut" font-size="12">Same 2,400 t of dry solids/yr (40 kg/t × 60 kt). Every truck carries mostly water.</text>
+    <g font-size="12" font-weight="700">
+      <rect x="40" y="185" width="155" height="56" rx="8" class="card"/><text x="117" y="208" text-anchor="middle">Cement kiln</text><text x="117" y="226" text-anchor="middle" class="mut" font-weight="400">fuel + mineral</text>
+      <rect x="215" y="185" width="155" height="56" rx="8" class="card"/><text x="292" y="208" text-anchor="middle">Bricks / tiles</text><text x="292" y="226" text-anchor="middle" class="mut" font-weight="400">pore former</text>
+      <rect x="390" y="185" width="155" height="56" rx="8" class="card"/><text x="467" y="208" text-anchor="middle">Compost / soil</text><text x="467" y="226" text-anchor="middle" class="mut" font-weight="400">check metals</text>
+      <rect x="565" y="185" width="155" height="56" rx="8" class="card"/><text x="642" y="208" text-anchor="middle">Absorbent / litter</text><text x="642" y="226" text-anchor="middle" class="mut" font-weight="400">fibre + clay</text>
+    </g>
+  </svg>
+  <figcaption><span class="tag m">ESTIMATE</span> 40 kg dry sludge/t (range 30–60), disposal ~3,000 DA/t wet → ~29 M DA/yr. Algerian cement makers burn alternative fuels; check who is near Sétif.</figcaption>
+  </figure>
+  <ol class="road">
+    <li><b>Characterise.</b> Dry solids, ash, calorific value, metals, per week.</li>
+    <li><b>Dewater better.</b> Monitor and tune the press (polymer dose, dryness online): fewer trucks at once.</li>
+    <li><b>Sign one offtaker.</b> Cement kiln or brickworks pilot, priced per tonne.</li>
+  </ol>
+  <div class="trap"><b>Trap:</b> "we'll make bioplastic / graphene from sludge". The jury wants tonnes moved this year. Our honest angle is step 2: measured dewatering is a sensor problem with a fast payback.</div>
+</div>
+</section>
+
+<section id="other">
+  <span class="eyebrow">Outside the 6 challenges</span>
+  <h2>Other problems on the chain</h2>
+  <p class="lede">Use these as side arguments or if the brief surprises us. Tap a stage to filter.</p>
+  <div class="filter" role="group" aria-label="Filter by stage">
+    <button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="fibre" aria-pressed="false">Fibre</button><button type="button" data-f="machine" aria-pressed="false">Machine</button><button type="button" data-f="convert" aria-pressed="false">Converting</button><button type="button" data-f="logistics" aria-pressed="false">Logistics</button><button type="button" data-f="utilities" aria-pressed="false">Utilities</button><button type="button" data-f="qhse" aria-pressed="false">QHSE</button><button type="button" data-f="market" aria-pressed="false">Market</button>
+  </div>
+  <div class="tbl"><table id="otbl">
+    <thead><tr><th>Problem</th><th>Why</th><th>Impact / yr</th><th>Real evidence</th><th>Direction</th></tr></thead>
+    <tbody>
+      <tr data-s="fibre"><td><b>Imported pulp price &amp; FX</b></td><td>No long fibre in Algeria, paid in $</td><td class="num">1% = 77 M DA</td><td>Sotipapier (TN): output −17%, revenue −9% Q4 2025, blamed on import costs</td><td>Fibre per tonne down; local share up</td></tr>
+      <tr data-s="fibre"><td><b>Recovered paper scarce and dirty</b></td><td>Weak sorting; new buyers</td><td class="num">quality + price</td><td>Général Emballage: 45 kt collected 2025, targets 400 kt + $300M plant by 2028</td><td>Bale quality check; pay by quality; own B2B collection</td></tr>
+      <tr data-s="fibre"><td>One fibre type</td><td>Fixed recipe</td><td class="num">supply shock</td><td>Essity wheat-straw pulp <span class="tag w">VERIFY</span>; Algerian alfa pulp history <span class="tag w">VERIFY</span></td><td>Lab test alfa / date-palm fibre at 5–10%</td></tr>
+      <tr data-s="fibre"><td>Fibre lost to sewer</td><td>Rejects, weak save-all</td><td class="num">fibre + COD</td><td>OCC mill: 21.6 kg/t lost before DAF, 3.2 kg/t after</td><td>Fibre mass balance; turbidity at rejects</td></tr>
+      <tr data-s="machine"><td><b>Low dryness after press</b></td><td>Felts, vacuum, load</td><td class="num">gas + speed</td><td>Valmet: +2% dryness ≈ −166 kWh/t, &gt;€350k/yr</td><td>Felt by condition, not calendar</td></tr>
+      <tr data-s="machine"><td>Grid dips and cuts</td><td>Sonelgaz events, summer peaks</td><td class="num">break per dip</td><td>Tonic paralysed by a Sonelgaz cut (2008); Azur Papier (TN) runs own gas cogeneration</td><td>Log dips vs breaks; UPS on drives or cogen</td></tr>
+      <tr data-s="machine"><td>Mostaganem start-up (2028)</td><td>New line, new crew, export only</td><td class="num">months of losses</td><td>Normal ramp-up curve <span class="tag m">ASSUMPTION</span></td><td>Train on Sétif data; start-up dashboard</td></tr>
+      <tr data-s="convert"><td><b>Low OEE</b></td><td>Changeovers, jams, manual records</td><td class="num">capacity</td><td>OEE ~60% achievable, 85% world class (Valmet)</td><td>Auto stop capture; SMED</td></tr>
+      <tr data-s="convert"><td>Converting waste</td><td>Trims, tails, cores</td><td class="num">capacity</td><td>WEPA recycles 74% of production waste, target 100%</td><td>Weigh per line; close loop</td></tr>
+      <tr data-s="convert"><td>Tissue dust</td><td>Cutting, embossing</td><td class="num">fire risk</td><td>Known sector hazard <span class="tag w">VERIFY case</span></td><td>PM sensors; extraction alarms</td></tr>
+      <tr data-s="logistics"><td><b>Shipping air</b></td><td>Tissue fills by volume, not weight</td><td class="num">10% = 84 M DA</td><td>2,500+ containers in 2026 (TSA)</td><td>Fill rate per container; compression packs</td></tr>
+      <tr data-s="logistics"><td>Traceability</td><td>Many SKUs and distributors</td><td class="num">stock-outs</td><td>FADERCO's own 2026 Soolvit brief</td><td>Lot code → distributor → sell-out</td></tr>
+      <tr data-s="logistics"><td>Plastic film packs</td><td>PE wrap; EU rules tightening</td><td class="num">export access</td><td>EU packaging regulation <span class="tag w">VERIFY dates</span></td><td>Film grams per pack audit</td></tr>
+      <tr data-s="utilities"><td><b>No sub-metering</b></td><td>One meter per site</td><td class="num">5% elec = 16 M DA</td><td>FADERCO 2026 Soolvit brief (multi-site energy/water/QHSE)</td><td>Sub-meters on top 5 users; kWh/t per grade</td></tr>
+      <tr data-s="utilities"><td>Water stress, Sétif</td><td>Open loops</td><td class="num">licence risk</td><td>~3 m³/t feasible (Valmet); Azur Papier recycles 100% of water</td><td>Water balance; reuse; watch conductivity</td></tr>
+      <tr data-s="utilities"><td>Gas subsidy &amp; customer CO2</td><td>Cheap gas now; UK/EU buyers ask footprint</td><td class="num">×3 gas = ~100 M DA</td><td>WEPA SBTi −52.5%/t by 2030</td><td>Footprint per tonne; quick wins</td></tr>
+      <tr data-s="qhse"><td>Yankee pressure vessel</td><td>Steam-heated cylinder</td><td class="num">rare, severe</td><td>Sector standard</td><td>Pressure/temp/vibration watch</td></tr>
+      <tr data-s="qhse"><td>Paper QHSE records</td><td>Manual checklists</td><td class="num">no live view</td><td>FADERCO 2026 Soolvit brief</td><td>Digital checklists; multi-site dashboard</td></tr>
+      <tr data-s="market"><td>Cheap local converters</td><td>Buy jumbo rolls, undercut</td><td class="num">margin</td><td>Tonic (public): 10 bn DA deficit, wage arrears 2020</td><td>Premium, away-from-home, smart dispensers</td></tr>
+      <tr data-s="market"><td>Export certificates</td><td>UK/EU private label rules</td><td class="num">tenders</td><td>Target 25% revenue from export by 2028</td><td>Gap list; certify Mostaganem day 1</td></tr>
+      <tr data-s="market"><td>Strikes, skills</td><td>Labour disputes, new tech</td><td class="num">stops</td><td>Sotipapier strike Sep–Oct 2025 cut output</td><td>Training, digital work instructions</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="day">
+  <span class="eyebrow">Tomorrow</span>
+  <h2>Day plan (times from brief reveal)</h2>
+  <div class="timeline">
+    <div class="row"><span class="t">0–10 min</span><div><b>Silent read.</b> Highlight goal, numbers, constraints, deliverables. Find the challenge on this page's chain diagram.</div></div>
+    <div class="row"><span class="t">10–20</span><div><b>Round table.</b> "The real problem is…" + "the one number that matters". Pick the matching sheet above.</div></div>
+    <div class="row"><span class="t">20–30</span><div><b>Client questions.</b> Write them from the list below; ask WellTech once, early.</div></div>
+    <div class="row"><span class="t">30–60</span><div><b>Frame + split.</b> Problem brief with a DA number; task board by role.</div></div>
+    <div class="row"><span class="t">1–2 h</span><div><b>Estimate.</b> Swap our assumptions for their numbers; recompute the money chart.</div></div>
+    <div class="row"><span class="t">2–3 h</span><div><b>Decide + freeze.</b> 3 options, weighted matrix (jury criteria), pick one. No changes after the freeze.</div></div>
+    <div class="row"><span class="t">3 h → end−1 h</span><div><b>Build proof.</b> ESP32 demo or data model, ROI table (CAPEX, savings, payback in months), one diagram.</div></div>
+    <div class="row"><span class="t">last hour</span><div><b>Pitch.</b> Problem in DA → why it happens → demo → ROI → roadmap pilot → rollout to Mostaganem. Two rehearsals, red-teamer attacks.</div></div>
+  </div>
+</section>
+
+<section id="ask">
+  <span class="eyebrow">Discovery</span>
+  <h2>Questions to ask WellTech</h2>
+  <div class="grid">
+    <div class="box"><h3>Any topic</h3><ul><li>Tonnes/yr per machine and grade mix?</li><li>Fibre: % virgin vs recycled, price/t?</li><li>Broke % and converting waste %?</li><li>What is measured online, in the lab, by hand?</li><li>Who decides, and what payback is acceptable (months)?</li></ul></div>
+    <div class="box"><h3>Predictive maintenance</h3><ul><li>Top 3 stop causes last month?</li><li>Cost of 1 hour of stop?</li><li>Is there a CMMS or only paper work orders?</li><li>Which assets already have vibration monitoring?</li></ul></div>
+    <div class="box"><h3>Effluent / sludge</h3><ul><li>COD in and out vs limit; any warning or fine?</li><li>How often is COD tested?</li><li>Sludge tonnes/yr, dryness, where it goes, cost/t?</li></ul></div>
+    <div class="box"><h3>Quality</h3><ul><li>How is softness / strength / absorption measured, how often?</li><li>Top customer complaints, export claims?</li><li>Grammage target vs spec minimum?</li></ul></div>
+  </div>
+</section>
+
+<section id="qa">
+  <span class="eyebrow">Red team</span>
+  <h2>Questions the jury will ask</h2>
+  <div class="qa">
+    <details><summary>"Where does your saving number come from?"</summary><p>Show the 3 inputs and their tag (yours, benchmark, or ours). Show the range, not one number. Say which input moves it most.</p></details>
+    <details><summary>"Our Valmet line already monitors that."</summary><p>Good: we use its data. Our layer covers what the OEM doesn't (converting, pumps, basins) and turns alarms into dinars and a work order.</p></details>
+    <details><summary>"What if the sensor gives false alarms?"</summary><p>Give a threshold strategy and the cost of one false alarm vs one missed failure. Start on 2 assets, tune for 3 months, then scale.</p></details>
+    <details><summary>"How much does it cost and when do we get it back?"</summary><p>CAPEX (sensors, gateway, install, software), OPEX per year, payback in months. Under 12 months reads well for a pilot.</p></details>
+    <details><summary>"Why you and not an integrator?"</summary><p>Local, cheap, adaptable; we build for their real constraints (grid, dust, Arabic/French operators). Pilot first, then partner with an integrator to scale.</p></details>
+    <details><summary>"How does this fit our existing processes?" (Soolvit criterion)</summary><p>No change to the line. Clamp-on sensors, data to their DCS or a dashboard, maintenance team keeps its routine.</p></details>
+    <details><summary>"Is energy saving your main argument?"</summary><p>No. At current Algerian prices energy is small. It's a bonus and an export/CO2 argument. The money is fibre, stops and quality.</p></details>
+  </div>
+</section>
+
+<section id="sources">
+  <span class="eyebrow">Sources</span>
+  <h2>Where the facts come from</h2>
+  <ul class="small">
+    <li>Soolvit FADERCO challenges (read 2 Dec 2026): <a href="https://soolvit.com/challenge/valorisation-des-boues">boues</a>, <a href="https://soolvit.com/challenge/ecostrength-challenge">EcoStrength</a>, <a href="https://soolvit.com/challenge/drycore-challenge">DryCore</a></li>
+    <li>TSA: <a href="https://www.tsa-algerie.com/lalgerien-faderco-double-sa-production-avec-une-ligne-valmet-et-vise-lexport/">Valmet line, Jan 2026</a> · <a href="https://www.tsa-algerie.com/faderco-le-geant-algerien-de-lhygiene-veut-tripler-ses-exportations-trois-marches-vises/">exports, Nov 2026</a> · <a href="https://www.tsa-algerie.com/general-emballage-veut-passer-de-45-000-a-400-000-tonnes-de-cartons-collectes/">Général Emballage</a></li>
+    <li><a href="https://www.algerie360.com/faderco-annonce-la-signature-dun-contrat-avec-le-geant-valmet-pour-equiper-la-nouvelle-unite-de-production-setif-4/">Algerie360, Sétif 4</a> · <a href="https://www.tissueworldmagazine.com/?p=29123">Tissue World, Gambini</a></li>
+    <li>Valmet: <a href="https://www.valmet.com/insights/articles/tissue/low_water_consumption_case/">water</a> · <a href="https://valmet.com/media/articles/tissue/rethinking-energy-sustainability-in-tissue-production">energy</a> · <a href="https://papermart.in/reduction-of-thermal-energy-consumption-in-a-conventional-tissue-paper-manufacturing-process/">Toscotec thermal energy</a></li>
+    <li><a href="https://www.wepa.eu/en/sustainability/ecological-performance-of-our-production">WEPA</a> · <a href="https://www.metsagroup.com/metsafibre/news-and-publications/news-and-releases/stories/2024/azur-papier-keeps-growing-in-north-africa/">Metsä, Azur Papier</a> · <a href="https://fr.allafrica.com/stories/202602050547.html">Sotipapier Q4 2025</a></li>
+    <li>Tonic: <a href="https://algerie-eco.com/2020/02/26/deficit-de-10-mds-da-pour-tonic-les-travailleurs-en-greve-ouverte/">deficit 2020</a> · <a href="https://www.echoroukonline.com/tonic-paralyse-sonelgaz-suspend-lalimentation-en-electricite/amp">power cut 2008</a></li>
+    <li><a href="https://bioresources.cnr.ncsu.edu/wp-content/uploads/2024/07/BioRes_19_3_6470_Rouhani_RMS_Water_Costs_Fiber_Loss_Wastewater_OCC_Recycling_23263.pdf">Rouhani et al. 2024, OCC mill water and fibre loss</a></li>
+    <li>Not yet checked: Décret 06-141 COD limit, Essity straw pulp, alfa pulp history, EU packaging dates, dust-fire case.</li>
+  </ul>
+</section>
+</div>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filter button');
+  var rows=document.querySelectorAll('#otbl tbody tr');
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    var f=b.getAttribute('data-f');
+    btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    rows.forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-s')===f)});
+  })});
+})();
+</script>
