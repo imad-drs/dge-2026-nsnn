@@ -6,6 +6,25 @@
 
 ---
 
+## 0. FADERCO's official challenge list (Oct 2026) — strongest signal
+
+WellTech x ENSNN email (13 Oct 2026) lists 6 challenges on Soolvit. These are what FADERCO is actively paying attention to, so the DGE case will very likely be one of them or a mix.
+
+| Official challenge | = 2025 email topic | Guide rows | What the Soolvit page says | Fit for us |
+|---|---|---|---|---|
+| **Predictive Maintenance** | *new in 2026* | C1, C4, C6, D1, I1 | No public page found | **Best.** Sensors + data + ROI in DA |
+| **Effluent Treatment optimization** | 5 (COD adsorbent) + 6 (enzymes) | G1, G2, G4 | No public page found | **Strong.** Online COD/DO/pH monitoring + control before any chemistry |
+| **Soft Touch** | 1 (nano softness) | H1, B2, C4 | No public page found | Medium. Our angle: measure softness per reel, then link to the process |
+| **EcoStrength** | 4 (strength, no extra fibre) | H3, C3, B2 | Raise dry + wet strength **without more fibre, grammage or density**; keep softness; fit existing lines | Medium. Our angle: grammage giveaway (C3) |
+| **DryCore** | 2 (absorption) | H2 | Better absorption and moisture spread, less wet feeling on skin, for paper **and hygiene products** (likely nappies too) | Low–medium (materials) |
+| **Valorisation des boues** | 7 (sludge) | G3 | Cut sludge to disposal; make energy/agronomic/industrial by-products; dewatering, stabilisation; feasible at industrial scale | Low (chemistry), unless we take the dewatering-monitoring angle |
+
+**Dropped since 2025:** self-disinfecting tissue (H4). Don't lead with it.
+
+**How FADERCO scores on Soolvit** (same 8 criteria on every page): problem relevance · quality & feasibility · technology maturity (prototype/operational preferred) · innovation incl. sustainability · team · clarity of presentation · **compatibility with existing industrial processes** · impact on perceived quality / product performance / user experience. Takeaway: show a working demo and say how it plugs into their current line. A lab idea loses to a prototype.
+
+**Soolvit facts:** organiser FADERCO + ENSNN, open innovation, student audience, 6 months, submissions now closed. No figures (tonnes, COD, costs) on any page. [SOURCE: soolvit.com challenge pages, read 2 Dec 2026]
+
 ## 1. The three things to remember
 
 1. **Fibre is the money, energy is not.** At Algerian subsidised prices, a 1% fibre saving (~77 M DA/yr) beats a 10% gas saving (~3 M DA/yr). Lead with fibre, broke, downtime and quality; use energy/CO2 as the export/image argument, not the ROI.
@@ -138,17 +157,20 @@ Fluff pulp and SAP are imported ($), machine waste at high speed, glue and nonwo
 
 ---
 
-## 5. Ranked shortlist for us (money × FADERCO signal × team fit)
+## 5. Ranked shortlist for us (re-ranked on the 6 official challenges)
 
-| Rank | Problem | DA/yr at stake | FADERCO signal | Team fit (sensors) |
-|---|---|---|---|---|
-| 1 | C3 Basis-weight + D2 roll giveaway | ~77 M per 1% | Topic 4 (strength without fibre) | High |
-| 2 | Broke + downtime (C1, D1) | ~100–150 M | Mock theme / Soolvit 2026 | High (done) |
-| 3 | H1 Softness measured online | Shelf share (hard to price) | Topic 1 | Medium–high |
-| 4 | G1–G2 COD + basins monitoring | Avoided fines/shutdown | Topics 5, 6 | High |
-| 5 | E1 Container fill | ~84 M per 10% | Exports goal | Medium |
-| 6 | G3 Sludge valorisation | ~29 M cost → revenue | Topic 7 | Low (chemistry) |
-| 7 | F1 Sub-metering energy/water | ~16 M + data for everything else | Soolvit 2026 | High |
+| Rank | Official challenge → our angle | DA/yr at stake | Team fit |
+|---|---|---|---|
+| 1 | **Predictive Maintenance** → stops on Yankee, felts, vacuum pumps, converting saws; warn before failure | Downtime = 2–6% of revenue ≈ 240–730 M DA/yr on 60 kt; PdM on failure-related half, −30% ≈ **36–110 M DA/yr** (mock plant: 148 M) | High (done in mock) |
+| 2 | **Effluent Treatment optimization** → online COD/DO/pH per basin, aeration on demand, alarm before limit | Avoided fines/shutdown + aerator kWh; hard number needs their COD data | High |
+| 3 | **EcoStrength** → cut grammage giveaway with tighter control (C3) | 1% fibre ≈ **77 M DA/yr** | High (measurement) |
+| 4 | **Soft Touch** → softness measured per reel, linked to creping/refining | Shelf share in export (hard to price) | Medium |
+| 5 | **Valorisation des boues** → dewatering + by-product route | ~29 M DA/yr disposal cost | Low |
+| 6 | **DryCore** → absorption | Product premium | Low |
+
+Not an official challenge but still useful as side arguments: E1 container fill (~84 M DA per 10%), F1 sub-metering.
+
+**Challenge to the team on Predictive Maintenance:** every team with an ESP32 will pitch "vibration sensor + AI". To stand out: (1) pick the asset by cost of one hour stopped, not by what is easy to sensor, (2) give lead time (how many hours of warning) and false-alarm rate, (3) show it plugs into their existing DCS (Soolvit criterion), (4) price it in DA vs stops avoided. The [MOCK] numbers in `practice/` are the baseline we already know how to defend.
 
 **Weak spot to avoid:** pitching energy savings alone. At 5.5 DA/kWh and 3 DA/Nm³ the payback looks bad; the jury knows their bills.
 
@@ -175,4 +197,6 @@ Fluff pulp and SAP are imported ($), machine waste at high speed, glue and nonwo
 - Général Emballage collection: https://www.tsa-algerie.com/general-emballage-veut-passer-de-45-000-a-400-000-tonnes-de-cartons-collectes/
 - Tonic: https://algerie-eco.com/2020/02/26/deficit-de-10-mds-da-pour-tonic-les-travailleurs-en-greve-ouverte/ and https://www.echoroukonline.com/tonic-paralyse-sonelgaz-suspend-lalimentation-en-electricite/amp
 - Rouhani et al. 2024, OCC mill water/fibre loss: https://bioresources.cnr.ncsu.edu/wp-content/uploads/2024/07/BioRes_19_3_6470_Rouhani_RMS_Water_Costs_Fiber_Loss_Wastewater_OCC_Recycling_23263.pdf
+- Soolvit challenges (read 2 Dec 2026): https://soolvit.com/challenge/valorisation-des-boues , https://soolvit.com/challenge/ecostrength-challenge , https://soolvit.com/challenge/drycore-challenge
+- Revenue for PdM row: 60 kt × $1,500/t × 135 DA/$ ≈ 12 bn DA [ASSUMPTION on price]
 - "verify" tags: Essity straw pulp, alfa history, Sofidel hydrogen, Décret 06-141 COD limit, PPWR dates. Not checked today.
