@@ -86,6 +86,16 @@ details p{margin-top:6px;color:var(--fg)}
 .timeline .t{font:600 .85rem var(--mono);color:var(--accent);font-variant-numeric:tabular-nums}
 .small{font-size:.85rem;color:var(--muted)}
 a{color:var(--accent)}
+.heat{min-width:720px}
+.heat td,.heat th{text-align:center;padding:6px 4px;font-size:.8rem}
+.heat td:first-child,.heat th:first-child{text-align:left;padding-left:10px;white-space:nowrap}
+.dot{display:inline-block;border-radius:50%;background:var(--money);vertical-align:middle}
+.d1{width:8px;height:8px;opacity:.45}.d2{width:13px;height:13px;opacity:.7}.d3{width:18px;height:18px}
+.fit{font:600 .68rem/1 var(--mono);padding:3px 6px;border-radius:4px;white-space:nowrap}
+.fit.h{background:var(--accent-soft);color:var(--accent)}.fit.mid{background:var(--money-soft);color:var(--money)}.fit.l{border:1px solid var(--line);color:var(--muted)}
+.verdict{background:var(--accent-soft);border-radius:8px;padding:12px 14px;display:grid;gap:6px}
+.verdict b.big{font:800 1.15rem var(--display);color:var(--accent)}
+
 @media (prefers-reduced-motion:no-preference){nav.chips a{transition:border-color .15s}}
 </style>
 
@@ -98,7 +108,7 @@ a{color:var(--accent)}
 </header>
 
 <nav class="chips" aria-label="Sections">
-  <a href="#rules">3 rules</a><a href="#chain">The chain</a><a href="#money">Money</a>
+  <a href="#rules">3 rules</a><a href="#chain">The chain</a><a href="#money">Money</a><a href="#types">Problem types</a>
   <a href="#pdm">Predictive Maint.</a><a href="#eff">Effluent</a><a href="#str">EcoStrength</a><a href="#soft">Soft Touch</a><a href="#dry">DryCore</a><a href="#mud">Sludge</a>
   <a href="#other">Other problems</a><a href="#day">Day plan</a><a href="#ask">Ask WellTech</a><a href="#qa">Jury Q&amp;A</a><a href="#sources">Sources</a>
 </nav>
@@ -218,6 +228,40 @@ a{color:var(--accent)}
   </figure>
 </section>
 
+<section id="types">
+  <span class="eyebrow">Classification</span>
+  <h2>Every problem, sorted by type</h2>
+  <p class="lede">When the brief lands, first ask "what type of problem is this?". The type tells you the solution family and whether it plays to our strengths, before you know any detail.</p>
+  <div class="tbl"><table class="heat" aria-label="Map of problem types against production stages; bigger dot means more money at stake">
+    <thead><tr><th>Type ↓ / Stage →</th><th>Fibre</th><th>Stock prep</th><th>Tissue machine</th><th>Converting</th><th>Logistics</th><th>Energy &amp; water</th><th>Effluent &amp; sludge</th><th>Market</th><th>Our fit</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 Reliability</b></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d3"></i></td><td><i class="dot d2"></i></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d1"></i></td><td></td><td><span class="fit h">high</span></td></tr>
+      <tr><td><b>2 Variability &amp; giveaway</b></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d3"></i></td><td><i class="dot d2"></i></td><td></td><td></td><td></td><td></td><td><span class="fit h">high</span></td></tr>
+      <tr><td><b>3 Resource efficiency</b></td><td><i class="dot d3"></i></td><td><i class="dot d2"></i></td><td><i class="dot d2"></i></td><td><i class="dot d1"></i></td><td></td><td><i class="dot d1"></i></td><td></td><td></td><td><span class="fit h">high</span></td></tr>
+      <tr><td><b>4 Product performance</b></td><td><i class="dot d1"></i></td><td><i class="dot d2"></i></td><td><i class="dot d2"></i></td><td><i class="dot d1"></i></td><td></td><td></td><td></td><td><i class="dot d2"></i></td><td><span class="fit mid">medium</span></td></tr>
+      <tr><td><b>5 Environment &amp; waste</b></td><td></td><td><i class="dot d1"></i></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d1"></i></td><td><i class="dot d1"></i></td><td><i class="dot d3"></i></td><td><i class="dot d1"></i></td><td><span class="fit mid">medium</span></td></tr>
+      <tr><td><b>6 Raw-material supply</b></td><td><i class="dot d3"></i></td><td></td><td></td><td></td><td></td><td></td><td></td><td><i class="dot d1"></i></td><td><span class="fit l">low</span></td></tr>
+      <tr><td><b>7 Logistics &amp; distribution</b></td><td><i class="dot d1"></i></td><td></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d3"></i></td><td></td><td></td><td><i class="dot d1"></i></td><td><span class="fit mid">medium</span></td></tr>
+      <tr><td><b>8 People &amp; safety</b></td><td></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d2"></i></td><td><i class="dot d1"></i></td><td></td><td></td><td></td><td><span class="fit mid">medium</span></td></tr>
+      <tr><td><b>9 Market &amp; business</b></td><td><i class="dot d1"></i></td><td></td><td></td><td></td><td><i class="dot d1"></i></td><td><i class="dot d1"></i></td><td></td><td><i class="dot d3"></i></td><td><span class="fit l">low</span></td></tr>
+    </tbody></table></div>
+  <p class="small">Dot size = money or risk at stake (small / medium / large) <span class="tag m">ESTIMATE</span>. Read across a row to see where a type hurts; read down a column to see everything that can go wrong at one stage.</p>
+
+  <div class="verdict"><b class="big">The root type behind most of them: no live data</b><p>One meter per site, converting stops written by hand, COD tested once a day, softness felt by hand. Types 1 to 5 all start with "nobody sees it in time". That's our entry point whatever the brief says: measure → price in DA → act.</p></div>
+
+  <div class="grid">
+    <div class="box"><span class="fit h" style="justify-self:start">high fit</span><h3>1 Reliability (stops, breakdowns)</h3><p>Machine or line stops unplanned.</p><ul><li>Pump, felt, Yankee, fan failures · sheet breaks</li><li>Converting jams · grid dips · new-line start-up</li></ul><p class="small"><b>Solution family:</b> condition monitoring, predictive maintenance, stop logging, OEE. <b>Challenge:</b> Predictive Maintenance. <b>Worth:</b> 36–110 M DA/yr.</p></div>
+    <div class="box"><span class="fit h" style="justify-self:start">high fit</span><h3>2 Variability &amp; giveaway</h3><p>The process drifts, so the mill aims high "to be safe" or makes broke.</p><ul><li>Grammage, roll length, diameter giveaway</li><li>Broke · low press dryness · over-refining</li></ul><p class="small"><b>Solution family:</b> online measurement + control loop, SPC. <b>Challenge:</b> EcoStrength. <b>Worth:</b> 77 M DA per 1% fibre; broke halved 97 M.</p></div>
+    <div class="box"><span class="fit h" style="justify-self:start">high fit</span><h3>3 Resource efficiency</h3><p>Fibre, energy or water used per tonne is higher than needed.</p><ul><li>Fibre lost to sewer · gas in hood · electricity in vacuum/refiners</li><li>Fresh water per tonne</li></ul><p class="small"><b>Solution family:</b> sub-metering, mass/energy balance, heat recovery, reuse loops. <b>Worth:</b> fibre big, energy small (subsidised).</p></div>
+    <div class="box"><span class="fit mid" style="justify-self:start">medium fit</span><h3>4 Product performance</h3><p>The product doesn't feel or perform as well as the competition.</p><ul><li>Softness · dry/wet strength · absorption · hygiene</li></ul><p class="small"><b>Solution family:</b> materials and chemistry (coatings, additives, fibre structure) <i>after</i> measuring the property per reel. <b>Challenges:</b> Soft Touch, EcoStrength, DryCore.</p></div>
+    <div class="box"><span class="fit mid" style="justify-self:start">medium fit</span><h3>5 Environment &amp; waste</h3><p>What leaves the plant: water, sludge, CO2, plastic.</p><ul><li>COD above limit · unstable basins · sludge to landfill</li><li>Spent activated carbon · CO2 footprint · film packaging</li></ul><p class="small"><b>Solution family:</b> online monitoring + control first, then treatment chemistry or by-product routes. <b>Challenges:</b> Effluent, Sludge. <b>Worth:</b> licence to operate + ~29 M DA sludge.</p></div>
+    <div class="box"><span class="fit l" style="justify-self:start">low fit</span><h3>6 Raw-material supply</h3><p>Fibre is imported in $ or collected badly at home.</p><ul><li>Pulp price and FX · scarce, dirty recovered paper · one fibre type</li></ul><p class="small"><b>Solution family:</b> supplier quality grading, own collection, local alternative fibre (alfa, date palm). <b>Our angle:</b> a bale quality sensor at the gate.</p></div>
+    <div class="box"><span class="fit mid" style="justify-self:start">medium fit</span><h3>7 Logistics &amp; distribution</h3><p>Bulky, light product shipped far, through many distributors.</p><ul><li>Containers full of air · no sell-out data · stock-outs</li></ul><p class="small"><b>Solution family:</b> load optimisation, compression packing, traceability (lot → distributor), forecasting. <b>Worth:</b> 84 M DA per 10% better fill.</p></div>
+    <div class="box"><span class="fit mid" style="justify-self:start">medium fit</span><h3>8 People &amp; safety</h3><p>Risks to people and the know-how to run the lines.</p><ul><li>Pressure vessel · log-saw injuries · tissue dust fire</li><li>Paper QHSE records · skills for Mostaganem · strikes</li></ul><p class="small"><b>Solution family:</b> safety sensors (dust, guards), digital checklists, training, multi-site QHSE dashboard (FADERCO's 2026 brief).</p></div>
+    <div class="box"><span class="fit l" style="justify-self:start">low fit</span><h3>9 Market &amp; business</h3><p>Who buys, at what price, under which rules.</p><ul><li>Cheap local converters · export certificates · gas subsidy risk</li><li>Premium and away-from-home segments, smart dispensers</li></ul><p class="small"><b>Solution family:</b> segmentation, certification, new business models. Use as the "business sense" layer of any pitch, not as the core.</p></div>
+  </div>
+</section>
+
 <!-- ============ 1 PdM ============ -->
 <section id="pdm">
 <div class="sheet" style="--c:var(--pdm)">
@@ -243,16 +287,19 @@ a{color:var(--accent)}
     <div><span class="k">Realistic PdM gain</span><span class="v">36–110 M DA/yr</span><span class="s">failure half of stops × −30%</span></div>
     <div><span class="k">Mock plant figure</span><span class="v">148 M DA/yr</span><span class="s">our 1 Dec drill, not real data</span></div>
   </div>
+  <h3>Where to put the first sensor: scored</h3>
   <div class="tbl"><table>
-    <thead><tr><th>Asset</th><th>How it fails</th><th>Sensor (cheap first)</th><th>Why pick it</th></tr></thead>
+    <thead><tr><th>Asset</th><th>Unplanned stop h/yr</th><th>Lost / yr</th><th>PdM catches</th><th>Saved / yr</th><th>Kit cost</th><th>Payback</th><th>Demo tomorrow?</th></tr></thead>
     <tbody>
-      <tr><td><b>Vacuum pumps</b></td><td>Bearing wear, cavitation, seal water loss</td><td>Vibration (MEMS accel), motor current, seal-water flow</td><td>Fail often, stop the line, easy to instrument. <b>Our pick.</b></td></tr>
-      <tr><td><b>Press felts</b></td><td>Fill up, lose dewatering → wet sheet, breaks, more gas</td><td>Vacuum level, felt moisture, dryness after press</td><td>Links maintenance to energy and breaks</td></tr>
-      <tr><td>Yankee dryer</td><td>Bearing, thermal stress, coating, blade chatter</td><td>Bearing temp, vibration, surface temp profile</td><td>Huge consequence but rare, often already monitored by Valmet</td></tr>
-      <tr><td>Hood fans, refiners</td><td>Imbalance, plate wear</td><td>Vibration, kW per tonne</td><td>Medium</td></tr>
-      <tr><td>Converting (Gambini)</td><td>Log-saw blade, embosser, glue, jams</td><td>Current, counters, camera</td><td>Bottleneck of OEE, mostly manual records</td></tr>
-      <tr><td>Basin blowers / pumps</td><td>Bearing, clogging</td><td>Vibration, pressure</td><td>Bridges to the Effluent challenge</td></tr>
+      <tr><td><b>Vacuum pumps</b> (6)</td><td class="num">48</td><td class="num">18.5 M</td><td class="num">70%</td><td class="num"><b>13.0 M</b></td><td class="num">1.5 M</td><td class="num">~1.5 mo</td><td>Yes: accelerometer + current clamp on a motor</td></tr>
+      <tr><td>Press felts</td><td class="num">32</td><td class="num">12.3 M</td><td class="num">60%</td><td class="num">7.4 M</td><td class="num">0.3 M</td><td class="num">~0.5 mo</td><td>No hardware; needs their DCS data</td></tr>
+      <tr><td>Yankee dryer</td><td class="num">36 (1 month every 20 yrs)</td><td class="num">13.9 M</td><td class="num">30%</td><td class="num">4.2 M</td><td class="num">5 M</td><td class="num">~14 mo</td><td>No; rare, specialist, Valmet already watches it</td></tr>
+      <tr><td>Log saws (6 lines)</td><td class="num">72</td><td class="num">4.6 M</td><td class="num">50%</td><td class="num">2.3 M</td><td class="num">1.5 M</td><td class="num">~8 mo</td><td>Yes, but only 1/6 of output stops</td></tr>
     </tbody></table></div>
+  <p class="small"><span class="tag m">ESTIMATE</span> 60 kt/yr ÷ 8,400 h = 7.1 t/h × 54,000 DA/t margin ≈ <b>0.39 M DA per hour</b> of machine stop. Failure counts, repair hours and catch rates are our assumptions: ask WellTech for the real stop log. These 4 assets add up to ~27 M DA/yr; the 36–110 M benchmark above covers all equipment.</p>
+  <div class="verdict"><b class="big">Our pick: vacuum pumps first, felts as a free software add-on</b>
+    <ul><li><b>Biggest saving:</b> 13 M DA/yr, more than the Yankee (4 M) and the log saws (2 M).</li><li><b>Simplest:</b> two clamp-on sensors per pump, no line stop to install, ~1.5 M DA for all six.</li><li><b>Provable tomorrow:</b> we can show a live demo on any small motor with an unbalanced fan. Nobody can demo a Yankee.</li><li><b>Why not the Yankee:</b> a huge consequence but rare, so a pilot can't prove anything in months, and the OEM and insurer already inspect it.</li><li><b>Then felts:</b> vacuum level and dryness already exist in the DCS, so felts add ~7 M DA/yr for almost no hardware. Pumps and felts share the same vacuum system, so it's one story.</li></ul>
+  </div>
   <ol class="road">
     <li><b>Log &amp; price stops.</b> Pull 6–12 months of stop history from the DCS / maintenance book. Pareto in DA, not in hours.</li>
     <li><b>Instrument the top 2 assets.</b> Vibration + current on vacuum pumps, ESP32 edge node, simple threshold then anomaly model.</li>
