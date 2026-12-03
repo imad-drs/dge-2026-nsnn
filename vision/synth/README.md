@@ -46,6 +46,9 @@ data/raw/test/good/, test/defects/<class>/   OPTIONAL: separate photos used only
 | 6. Procedural (40%) | Hole = wobbly ellipse showing the backdrop + white fibre fringe; tear = jagged path from an edge inward, getting thinner; fold = crease highlight + shadow band; stain = fractal (Perlin-like) noise blob, coffee/tea/dirt tint; shape = cut corner, wedge or shrink | Shapes and sizes the 10 photos don't cover |
 | 7. Domain randomisation | Random brightness, contrast, white balance, gamma, blur, sensor noise; 2 blending methods | The model can't learn the generator's fingerprint |
 | 8. Negatives | 30% of synthetic images stay defect-free (flips + lighting only) | Teaches "good" too: fights **false rejects** |
+| 8b. Camera realism | Small turn (±8°) and tiny perspective on synthetic images; uneven light (ring-light vignette, side gradient). **No zoom on purpose**: the camera height is fixed on the line, so sheet size is the signal for `shape` | Real photos are never perfectly square or evenly lit |
+| 8c. `--rot` | Adds 90°/270° turns: 8 orientations per real photo instead of 4 | Sheets have no "up" |
+| 8d. Safety | A defect photo where no defect was found is **skipped** (else it would teach "this defect is good"); `stats.txt` gives boxes per class and split, defect-free share, median box size | Catch imbalance before training |
 | 9. Test set | Real photos only, no flips (`--test-flips` to override) | KPIs on real defects; the count of unique defects is honest |
 
 Severity = defect size as a share of the sheet's short side: **small 3–6%, medium 6–12%, large 12–25%** (`--severities small medium`).
@@ -70,3 +73,7 @@ Same `--seed` + same photos = same dataset, byte for byte.
 | `--classes` | all 5 | e.g. `--classes hole tear` |
 | `--good-frac` | 0.3 | share of synthetic images left defect-free |
 | `--transplant-frac` | 0.6 | share of defects cut from real photos (rest procedural) |
+| `--rot` | off | 8 orientations per real photo |
+| `--no-geo` | | turn off tilt/perspective |
+
+Speed and size: ~0.1 s and ~150 KB per image at 1024 px. 10,000 images ≈ 17 min and 1.5 GB. For YOLO at `imgsz=640`, use `--size 640`: about 3× smaller.

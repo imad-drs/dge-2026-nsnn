@@ -77,7 +77,7 @@ with tab1:
         cls = st.selectbox("Defect", synth.CLASSES, index=0)
         frac = st.slider("Size (% of sheet short side)", 1.0, 30.0, 8.0, 0.5) / 100
         method = st.radio("Method", ["procedural", "transplant real defect"], horizontal=True)
-        flip = st.selectbox("Flip", list(synth.FLIPS))
+        flip = st.selectbox("Orientation", list(synth.orientations(True)))
         jitter = st.checkbox("Random lighting / blur / noise", True)
         pseed = st.number_input("Seed", 0, 10_000, 1)
     with p2:
@@ -95,7 +95,7 @@ with tab1:
             if m is None:
                 m = synth.draw_shape(img, sheet, frac, rng) if cls == "shape" else synth.DRAW[cls](img, sheet, size, rng)
             mask = (m > 0).astype(np.uint8) * (synth.CLASSES.index(cls) + 1)
-            img, mask = np.ascontiguousarray(synth.FLIPS[flip](img)), np.ascontiguousarray(synth.FLIPS[flip](mask))
+            img, mask = np.ascontiguousarray(synth.orientations(True)[flip](img)), np.ascontiguousarray(synth.orientations(True)[flip](mask))
             if jitter:
                 img = synth.photometric(img, rng)
             a, b = st.columns(2)
@@ -107,7 +107,7 @@ with tab1:
     st.subheader("Build the dataset")
     g1, g2, g3 = st.columns(3)
     with g1:
-        n = st.slider("Synthetic train images", 0, 3000, 800, 50)
+        n = st.slider("Synthetic train images", 0, 30000, 800, 100)
         seed = st.number_input("Dataset seed", 0, 10_000, 42)
         size_px = st.select_slider("Image max side (px)", [512, 640, 768, 1024, 1280, 1600], 1024)
     with g2:
@@ -117,16 +117,20 @@ with tab1:
     with g3:
         tr_frac = st.slider("Real-defect transplant share (rest procedural)", 0.0, 1.0, 0.6, 0.05)
         tr, va = st.slider("Split train / val / test (by physical photo)", 0.0, 1.0, (0.6, 0.8), 0.05)
+        geo = st.checkbox("Camera tilt / zoom / perspective on synthetic images", True)
+        rot = st.checkbox("Add 90° rotations (8 orientations per photo instead of 4)", True)
         test_flips = st.checkbox("Also flip test photos (inflates the count, not recommended)", False)
     out_dir = st.text_input("Output folder", str(Path(tempfile.gettempdir()) / "smartqc_synth"))
     if st.button("Build dataset", type="primary", disabled=not classes or not sevs):
         args = SimpleNamespace(input=raw, out=out_dir, n=n, seed=int(seed), size=size_px, split=[tr, va - tr, 1 - va],
                                classes=classes, severities=sevs, good_frac=good_frac, transplant_frac=tr_frac,
-                               test_flips=test_flips, clean=True)
+                               test_flips=test_flips, rot=rot, geo=geo, clean=True)
         with st.spinner("Generating..."):
             counts = synth.generate(args)
         st.success(f"Done: {out_dir}")
         st.dataframe(pd.DataFrame(counts).fillna(0).astype(int))
+        if (Path(out_dir) / "stats.txt").exists():
+            st.code((Path(out_dir) / "stats.txt").read_text(), language=None)
         o = Path(out_dir)
         if (o / "preview.jpg").exists():
             st.image(bgr2rgb(cv2.imread(str(o / "preview.jpg"))), caption="12 random train images with labels")

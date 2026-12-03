@@ -354,13 +354,48 @@ def photometric(img, rng):
     f = f * rng.uniform(0.85, 1.15) + rng.uniform(-15, 15)  # contrast, brightness
     f *= np.array([rng.uniform(0.94, 1.06) for _ in range(3)], np.float32)  # white balance
     f = 255 * (np.clip(f, 0, 255) / 255) ** rng.uniform(0.85, 1.15)  # gamma
+    if rng.random() < 0.5:  # uneven light: ring-light vignette or a side gradient
+        h, w = f.shape[:2]
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        if rng.random() < 0.5:
+            cx, cy = w * rng.uniform(0.3, 0.7), h * rng.uniform(0.3, 0.7)
+            r = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / np.hypot(w, h)
+            g = 1 - rng.uniform(0.1, 0.35) * r ** 2 * 4
+        else:
+            a = rng.uniform(0, 2 * np.pi)
+            g = 1 + rng.uniform(0.05, 0.15) * ((xx / w - 0.5) * np.cos(a) + (yy / h - 0.5) * np.sin(a)) * 2
+        f *= g[..., None]
     if rng.random() < 0.4:
         f = cv2.GaussianBlur(f, (0, 0), rng.uniform(0.3, 1.2))  # focus
     f += rng.normal(0, rng.uniform(0, 4), f.shape)  # sensor noise
     return np.clip(f, 0, 255).astype(np.uint8)
 
 
+def geometric(img, mask, rng, max_deg=8, zoom=0.0, persp=0.01):
+    """Sheet slightly turned on the conveyor + tiny perspective. Mask follows.
+    No zoom and almost no perspective on purpose: the camera height is fixed on the line, so sheet size
+    and squareness ARE the signal for the "shape" class. Zooming would teach the model to ignore them."""
+    h, w = mask.shape
+    src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    jit = rng.uniform(-persp, persp, (4, 2)) * [w, h]
+    M = cv2.getPerspectiveTransform(src, np.float32(src + jit))
+    R = cv2.getRotationMatrix2D((w / 2, h / 2), rng.uniform(-max_deg, max_deg), rng.uniform(1 - zoom, 1 + zoom))
+    M = np.vstack([R, [0, 0, 1]]) @ M
+    bd = tuple(float(v) for v in np.median(np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]]), axis=0))
+    img = cv2.warpPerspective(img, M, (w, h), flags=cv2.INTER_LINEAR, borderValue=bd)
+    mask = cv2.warpPerspective(mask, M, (w, h), flags=cv2.INTER_NEAREST, borderValue=0)
+    return img, mask
+
+
 FLIPS = {"orig": lambda a: a, "flipx": lambda a: a[:, ::-1], "flipy": lambda a: a[::-1, :], "flipxy": lambda a: a[::-1, ::-1]}
+ROTS = {  # with FLIPS: all 8 orientations of a sheet (90° turns swap width and height)
+    "rot90": lambda a: np.rot90(a, 1), "rot270": lambda a: np.rot90(a, 3),
+    "rot90_flipx": lambda a: np.rot90(a, 1)[:, ::-1], "rot90_flipy": lambda a: np.rot90(a, 1)[::-1, :],
+}
+
+
+def orientations(rot):
+    return {**FLIPS, **ROTS} if rot else dict(FLIPS)
 
 
 # ------------------------------------------------------------- loading
@@ -444,6 +479,40 @@ class Writer:
         )
 
 
+def dataset_stats(out):
+    """Boxes per class and split, defect-free share, box size: check the balance before training."""
+    rows = []
+    for split in ("train", "val", "test"):
+        files = list((out / "labels" / split).glob("*.txt"))
+        n_empty = 0
+        for f in files:
+            lines = [l.split() for l in f.read_text().split("\n") if l.strip()]
+            n_empty += not lines
+            for p in lines:
+                rows.append((split, CLASSES[int(p[0])], float(p[3]) * float(p[4])))
+        rows.append((split, "_images", len(files)))
+        rows.append((split, "_defect_free", n_empty))
+    st = {}
+    for split, c, v in rows:
+        d = st.setdefault(split, {})
+        if c.startswith("_"):
+            d[c[1:]] = int(v)
+        else:
+            e = d.setdefault(c, {"boxes": 0, "area": []})
+            e["boxes"] += 1
+            e["area"].append(v)
+    lines = ["split   class        boxes  median box (% of image)"]
+    for split, d in st.items():
+        lines.append(f"{split:7s} images={d.get('images', 0)}  defect-free={d.get('defect_free', 0)}")
+        for c in CLASSES:
+            if c in d:
+                lines.append(f"{'':7s} {c:12s} {d[c]['boxes']:5d}  {np.median(d[c]['area']) * 100:6.2f}")
+    txt = "\n".join(lines)
+    (out / "stats.txt").write_text(txt + "\n")
+    print(txt)
+    return txt
+
+
 def preview(out, n=12, seed=0):
     files = sorted((out / "images" / "train").glob("*.jpg"))
     files = [files[i] for i in np.random.default_rng(seed).permutation(len(files))[:n]]
@@ -498,6 +567,12 @@ def generate(args):
     W = Writer(out)
 
     good, defects = load_set(inp, args.size)
+    label_check(out, [p for v in defects.values() for p in v])
+    empty = [f"{p.cls}/{p.path.name}" for v in defects.values() for p in v if not p.mask.any()]
+    if empty:  # a defect photo without a label would teach the model "this defect is good": drop it
+        print(f"WARNING: no defect found in {len(empty)} photo(s), SKIPPED. Label them by hand (.txt box): {empty}")
+        for c in defects:
+            defects[c] = [p for p in defects[c] if p.mask.any()]
     has_test = (inp / "test").exists()
     # 1. split by PHYSICAL photo, before any augmentation, so no flip of a test photo leaks into train
     fr = (0.75, 0.25, 0.0) if has_test else tuple(args.split)
@@ -510,18 +585,15 @@ def generate(args):
         pools["test"]["good"] = tg
         for c, v in td.items():
             pools["test"][c] = v
-    label_check(out, [p for v in defects.values() for p in v])
-    empty = [f"{p.cls}/{p.path.name}" for v in defects.values() for p in v if not p.mask.any()]
-    if empty:
-        print(f"WARNING: no defect found in {len(empty)} photo(s), label them by hand (.txt box): {empty[:8]}")
 
     # 2. real photos: x/y flips for train and val; test keeps originals only (honest KPI count)
     for split in ("train", "val", "test"):
-        flips = ["orig"] if split == "test" and not args.test_flips else list(FLIPS)
+        ORI = orientations(getattr(args, "rot", False))
+        flips = ["orig"] if split == "test" and not args.test_flips else list(ORI)
         for key, items in pools[split].items():
             for p in items:
                 for fname in flips:
-                    f = FLIPS[fname]
+                    f = ORI[fname]
                     W.save(split, np.ascontiguousarray(f(p.img)), np.ascontiguousarray(f(p.mask)),
                            method="real", source=p.path.name, cls=key, severity="", transform=fname)
 
@@ -561,13 +633,17 @@ def generate(args):
                         m = DRAW[c](img, sheet, size, rng)
                 mask[(m > 0) & (mask == 0)] = CLASSES.index(c) + 1
             cls_tag = "+".join(sorted({CLASSES[v - 1] for v in np.unique(mask) if v}))
-        fname = list(FLIPS)[rng.integers(4)]
-        img, mask = np.ascontiguousarray(FLIPS[fname](img)), np.ascontiguousarray(FLIPS[fname](mask))
+        ORI = orientations(getattr(args, "rot", False))
+        fname = list(ORI)[rng.integers(len(ORI))]
+        img, mask = np.ascontiguousarray(ORI[fname](img)), np.ascontiguousarray(ORI[fname](mask))
+        if getattr(args, "geo", True):
+            img, mask = geometric(img, mask, rng)
         img = photometric(img, rng)
         W.save("train", img, mask, method=method, source=base.path.name, cls=cls_tag, severity=sev, transform=fname)
 
     W.finish()
     preview(out, seed=args.seed)
+    stats = dataset_stats(out)
     counts = {}
     for r in W.rows:
         counts.setdefault(r["split"], {}).setdefault(r["method"], 0)
@@ -618,6 +694,8 @@ def main():
     ap.add_argument("--severities", nargs="+", default=list(SEVERITY))
     ap.add_argument("--good-frac", type=float, default=0.3, help="share of synthetic images left defect-free")
     ap.add_argument("--transplant-frac", type=float, default=0.6, help="share of defects cut from real photos")
+    ap.add_argument("--no-geo", dest="geo", action="store_false", help="turn off small tilt/zoom/perspective on synthetic images")
+    ap.add_argument("--rot", action="store_true", help="add 90/270 deg rotations: 8 orientations per real photo instead of 4")
     ap.add_argument("--test-flips", action="store_true", help="also flip test photos (inflates n, off by default)")
     ap.add_argument("--clean", action="store_true", help="delete --out first")
     ap.add_argument("--demo", action="store_true", help="run on fake photos to test the script")
@@ -627,7 +705,7 @@ def main():
         make_fake_raw(tmp / "raw", np.random.default_rng(0))
         args.input, args.clean = str(tmp / "raw"), True
         args.out = args.out if args.out != "data/synth" else str(tmp / "synth")
-        args.n = min(args.n, 120)
+        args.n = min(args.n, 2000)
     generate(args)
 
 
