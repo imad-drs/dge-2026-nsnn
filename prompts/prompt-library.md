@@ -1,6 +1,6 @@
 # Prompt library (copy, paste, fill the brackets)
 
-Works in any chat AI. For better results, first paste `AGENTS.md` or one of the files in `chat-apps/agents/`.
+Works in Claude Code or any chat AI. For better results, first paste `CLAUDE.md` and `CONTEXT.md`.
 
 ## Frame
 **Decode the brief**

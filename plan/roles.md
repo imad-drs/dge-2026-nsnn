@@ -5,8 +5,8 @@ Five people, seven functions. Some people hold two roles. Fill the table yoursel
 | Role | Owns | Main AI agent | Primary for | Backup for |
 |---|---|---|---|---|
 | **Lead / Integrator** | Timekeeping, task board, merging work, final decisions when the team is stuck | `dge-coordinator` | | |
-| **Researcher** | Context, data, prior solutions, sources, Algerian specifics | `research-scout`, `chemistry-process` | | |
-| **Analyst** | Calculations, models, charts, sensitivity analysis | `data-analyst`, `energy-carbon` | | |
+| **Researcher** | Context, data, prior solutions, sources, Algerian specifics | `research-scout` | | |
+| **Analyst** | Calculations, models, charts, sensitivity analysis | `data-analyst` | | |
 | **Engineer (systems / electronics)** | Technical architecture, electronics, control, prototype or simulation | `electronics-embedded` | | |
 | **Engineer (sensors / instrumentation)** | Measurement, monitoring, IoT, data acquisition, metrology | `sensors-instrumentation` | | |
 | **Designer** | Visual identity, slides, diagrams, mockups, poster | `visuals-diagrams` | | |
@@ -35,5 +35,3 @@ Lead ◄──── status every 30–45 min ──── everyone          Pit
 Red-teamer ──attacks, gaps──────────────────────────────────────┘
 ```
 
-## Rule of thumb when the problem touches chemistry
-Nobody owns chemistry by training. The Researcher owns it for the day, using the `chemistry-process` agent and `cheatsheets/chemistry-for-engineers.md`. The team's angle should lean on its strengths: **measure it (sensors), control it (electronics), optimize it (data)**. That is also a differentiator other teams may not have.
