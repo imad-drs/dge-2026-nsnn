@@ -48,6 +48,7 @@ def main():
     ap.add_argument("--neg-frac", type=float, default=0.45, help="share of defect-free images (to measure false rejects)")
     ap.add_argument("--train-sheet-frac", type=float, default=0.4, help="max share of negatives cut from the train clean sheet")
     ap.add_argument("--classes", nargs="+", default=["hole", "tear", "fold"])
+    ap.add_argument("--min-vis", type=float, default=12, help="drop invisible synthetic defects (same rule as synth.py)")
     args = ap.parse_args()
     assert args.seed != args.train_seed, "use a different seed from the training set"
 
@@ -103,7 +104,11 @@ def main():
                     continue
                 img, sheet, mask, method = base.img.copy(), base.sheet.copy(), base.mask.copy(), "on_clean_crop"
             src_split = "val"
-            for _ in range(2 if rng.random() < 0.2 else 1):
+            want, added = (2 if rng.random() < 0.2 else 1), 0
+            for _ in range(want * 4):  # retry until the defect is visible (same rule as training)
+                if added >= want:
+                    break
+                before = img.copy()
                 c = classes[rng.integers(len(classes))]
                 sev = list(S.SEVERITY)[rng.integers(3)]
                 if c == "fold" and sev == "small":  # invisible on embossed paper
@@ -123,7 +128,11 @@ def main():
                 tag = "transplant" if m is not None else "procedural"
                 if m is None:
                     m = S.DRAW[c](img, sheet, size, rng)
+                if S.visibility(before, img, m) < args.min_vis:
+                    img[:] = before
+                    continue
                 mask[(m > 0) & (mask == 0)] = cid
+                added += 1
                 method += "+" + tag
             cls_tag = "+".join(sorted({S.CLASSES[v - 1] for v in np.unique(mask) if v}))
         k = list(ORI)[rng.integers(len(ORI))]
