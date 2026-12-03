@@ -21,6 +21,13 @@ from google.colab import drive; drive.mount('/content/drive')
 ```
 `fliplr=0` because the flips are already in the data. Report recall on `split=test` (real photos only).
 
+## Separate synthetic test set
+
+```bash
+python vision/synth/make_testset.py --input <raw> --out data/synth_test --n 600 --seed 2026
+```
+Rebuilds the training split (same `--train-seed 42` and `--split`), then uses only the **val** photos as canvases and defect donors, leaves the real test photos out, and makes ~45% defect-free images (fresh clean crops; up to 40% of them from the one clean sheet, which was in train and is flagged `(train)` in `manifest.csv`). New seed = new placements, sizes and lighting. Still synthetic and from the same photos.
+
 ## Dashboard
 
 ```bash
@@ -63,6 +70,7 @@ data/raw/test/good/, test/defects/<class>/   OPTIONAL: separate photos used only
 | 8c. `--rot` | Adds 90°/270° turns: 8 orientations per real photo instead of 4 | Sheets have no "up" |
 | 8d. Safety | A defect photo where no defect was found is **skipped** (else it would teach "this defect is good"); `stats.txt` gives boxes per class and split, defect-free share, median box size | Catch imbalance before training |
 | 8e. Few clean sheets | Defect photos are also used as canvases (their real defects stay labelled, synthetic ones are added), and defect-free crops of defect photos become extra negatives (`--crops`, `--no-defect-canvas`) | Batch1 had 1 clean sheet: without this every synthetic image had the same background |
+| 8f. No zoom shortcut | Crops are canvases for defects too, 50% crop share among defect and defect-free images; small folds bumped to medium (a 3–6% crease is invisible on embossed paper) | Otherwise "zoomed-in paper = good" is a shortcut the model can learn |
 | 9. Test set | Real photos only, no flips (`--test-flips` to override) | KPIs on real defects; the count of unique defects is honest |
 
 Severity = defect size as a share of the sheet's short side: **small 3–6%, medium 6–12%, large 12–25%** (`--severities small medium`).

@@ -649,15 +649,23 @@ def generate(args):
     clean = [Crop(p, rng) for p in train_def for _ in range(getattr(args, "crops", 3))]
     clean = [c for c in clean if c.ok]
     canvases = train_good + (train_def if getattr(args, "defect_canvas", True) else [])
+    # Crops are ALSO canvases for defects: otherwise "zoomed-in paper" would only ever be defect-free
+    # and the model could learn the shortcut "zoomed = good" instead of looking for defects.
+    canvases_crop = clean
     negatives = train_good + clean
-    print(f"Canvases: {len(train_good)} clean sheets + {len(canvases) - len(train_good)} defect photos; "
-          f"negatives: {len(train_good)} clean sheets + {len(clean)} clean crops")
+    print(f"Canvases: {len(train_good)} clean sheets + {len(canvases) - len(train_good)} defect photos "
+          f"+ {len(clean)} clean crops; negatives: {len(train_good)} clean sheets + {len(clean)} clean crops")
     if not canvases:
         print("No photos in train: skipping synthetic images.")
     classes = [c for c in args.classes if c in CLASSES]
     for i in range(args.n if canvases else 0):
         neg = negatives and rng.random() < args.good_frac  # defect-free example (fights false rejects)
-        pool = negatives if neg else canvases
+        # Same crop share (50%) among defect and defect-free images, so zoom level says nothing about the label.
+        use_crop = bool(clean) and rng.random() < 0.5
+        if neg:
+            pool = clean if use_crop or not train_good else train_good
+        else:
+            pool = canvases_crop if use_crop else canvases
         base = pool[rng.integers(len(pool))]
         img, sheet = base.img.copy(), base.sheet.copy()
         mask = base.mask.copy()  # real defects already on the canvas stay labelled
@@ -668,6 +676,8 @@ def generate(args):
             for _ in range(n_def):
                 c = classes[rng.integers(len(classes))]
                 sev = args.severities[rng.integers(len(args.severities))]
+                if c == "fold" and sev == "small":  # a 3-6% crease is invisible on embossed paper: unlearnable label
+                    sev = "medium"
                 lo, hi = (SHAPE_SEVERITY if c == "shape" else SEVERITY)[sev]
                 frac = rng.uniform(lo, hi)
                 size = frac * short_side(sheet)
@@ -687,7 +697,7 @@ def generate(args):
                 if m is None:
                     method = "procedural"
                     if c == "shape":
-                        if mask.any():  # reshaping would move the real defects off their labels
+                        if mask.any() or isinstance(base, Crop):  # real defects would lose their labels / no sheet outline
                             continue
                         m = draw_shape(img, sheet, frac, rng)
                         mask[mask > 0] = 0  # sheet changed: keep only the shape label
