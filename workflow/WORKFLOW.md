@@ -8,8 +8,8 @@ Timeboxes below assume an 8-hour challenge. Scale them to the real duration (for
 |---|---|---|---|---|---|
 | 1 | Frame | 10% | 0:00–0:50 | Problem brief (`templates/problem-brief.md`) | `problem-framer`, skill `problem-framing` |
 | 2 | Split | 3% | 0:50–1:05 | Task board (`templates/task-board.md`) | `dge-coordinator`, skill `task-splitter` |
-| 3 | Research | 15% | 1:05–2:15 | Research log (`templates/research-log.md`) | `research-scout`, `chemistry-process`, skill `research-sprint` |
-| 4 | Estimate | 10% | 2:15–3:00 | Baseline numbers + Fermi estimates | `energy-carbon`, `data-analyst`, skills `fermi-estimate`, `co2-quick-estimate` |
+| 3 | Research | 15% | 1:05–2:15 | Research log (`templates/research-log.md`) | `research-scout`, skill `research-sprint` |
+| 4 | Estimate | 10% | 2:15–3:00 | Baseline numbers + Fermi estimates | `data-analyst`, skill `fermi-estimate` |
 | 5 | Generate & decide | 12% | 3:00–4:00 | Options matrix (`templates/options-matrix.md`) | all engineers, skill `options-matrix`, `devils-advocate-judge` |
 | 6 | Build proof | 30% | 4:00–6:30 | Calcs, simulation, prototype, business case | `electronics-embedded`, `sensors-instrumentation`, `data-analyst`, `business-economist`, skill `feasibility-calcs` |
 | 7 | Pitch | 20% | 6:30–8:00 | Slides + script + Q&A (`templates/pitch-outline.md`) | `pitch-coach`, `visuals-diagrams`, skills `pitch-builder`, `pptx` |
@@ -77,4 +77,3 @@ Then 5–8 backup slides for Q&A. Rehearse at least twice. Assign Q&A topics to 
 
 ---
 
-See `example-desalination.md` for the full workflow on a real topic.

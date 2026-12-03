@@ -16,8 +16,8 @@ Follow `workflow/WORKFLOW.md`. This skill keeps the order, the timeboxes and the
 For each step, produce the output file, then print a 3-line summary and "Next: <step>".
 1. **Frame** → `problem-brief.md` (use the `problem-framing` skill / `problem-framer` agent).
 2. **Split** → `task-board.md` (use `task-splitter`). Roles only, no names unless given.
-3. **Research** → `research-log.md` (use `research-sprint`; delegate to `research-scout` and `chemistry-process` agents in parallel when possible).
-4. **Estimate** → `baseline.md` with Fermi numbers (use `fermi-estimate`, `co2-quick-estimate`, `calc/dge_calcs.py`).
+3. **Research** → `research-log.md` (use `research-sprint`; delegate to `research-scout` agent in parallel when possible).
+4. **Estimate** → `baseline.md` with Fermi numbers (use `fermi-estimate`, `calc/dge_calcs.py`).
 5. **Decide** → `options-matrix.md` (use `options-matrix`). Announce the **freeze**.
 6. **Proof** → `proof/` folder: calcs, code, charts, architecture, business case (use `feasibility-calcs`, engineering agents, `business-economist`).
 7. **Pitch** → `pitch-outline.md` + script + Q&A (use `pitch-builder`, `pitch-coach`, `pptx` skill if slides are wanted).

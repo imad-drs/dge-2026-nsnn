@@ -1,4 +1,4 @@
-# Judging rubric (practice version)
+# Judging rubric (generic; the real jury priorities are in CONTEXT.md §1)
 
 Built from the published DGE 2024 criteria (innovation, mastery of engineering tools, entrepreneurial skills) plus general engineering-competition practice. The real 2026 grid is not public yet; update this file if the organisers publish it.
 

@@ -4,7 +4,7 @@
 - [ ] Laptops + chargers + 1 multi-socket extension
 - [ ] Phone hotspot as backup internet (check data balance)
 - [ ] USB stick with: repo zip, cheat sheets as PDF, slide master, calc script
-- [ ] Printed: `plan/first-60-minutes.md`, `workflow/WORKFLOW.md` (1 page), `practice/rubric.md`, blank problem brief
+- [ ] Printed: `CONTEXT.md`, `TASKS.md`, `plan/rubric.md`
 - [ ] Sticky notes, markers, A3 paper for the task board
 - [ ] Student cards / ID, registration confirmation
 - [ ] Water and snacks (no time lost to food)
