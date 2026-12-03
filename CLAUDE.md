@@ -28,7 +28,7 @@ Before adding a feature, ask: does it move one of these, or make the demo more c
 - **Stay in your workstream folder** from `TASKS.md`: `vision/` (A), `demo/` (B), `roi/` (C), `pitch/` (D). Don't edit other folders unless the user explicitly asks; if your work needs a change there, say so and let that owner do it.
 - Root docs (`CONTEXT.md`, `TASKS.md`, `CLAUDE.md`, `README.md`) are changed only by the Lead or in a tiny PR that touches nothing else.
 - Each folder has a `README.md` with the one-command run and the latest result. Keep it current.
-- Reusable: `calc/dge_calcs.py` (payback, NPV, IRR, sensitivity), `workflow/templates/`, `plan/rubric.md`, `cheatsheets/business-basics.md`, `cheatsheets/sensors-quickref.md`.
+- Reusable: `calc/dge_calcs.py` (payback, NPV, IRR, sensitivity), `pitch/pitch-outline.md`, `plan/rubric.md`, `cheatsheets/business-basics.md`, `cheatsheets/sensors-quickref.md`.
 
 ## Git
 - **Commit small and often** (every working step), with a clear one-line message. Pull before you start, push after each commit.

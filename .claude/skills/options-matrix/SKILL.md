@@ -13,4 +13,4 @@ description: Generate solution options and choose between them with a weighted d
 6. **Decision**: main solution + 1–2 quick wins + roadmap (short/medium/long). One line on why each other option was dropped.
 7. Remind: this is the **freeze point**.
 
-Output in the format of `workflow/templates/options-matrix.md`.
+Output a markdown table: options as rows, weighted criteria as columns, total score, and a one-line decision.

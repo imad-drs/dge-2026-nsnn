@@ -101,7 +101,7 @@ ROI levers, biggest first: export claims and returned containers avoided, broke/
 - **Our edge:** measurement and hardware. A live demo (webcam or ESP32-CAM on a real tissue pack, with an ejection signal from a microcontroller) sets us apart, since the brief says no physical products are *required*.
 - **Pitch structure (agreed):** problem → cost → solution → demo → ROI → roadmap.
 - **Jury lesson from our mock (1 Dec):** the coach-style scoring rewarded problem understanding and ROI in DA most. Lead with a number, tag every figure, show the demo early.
-- **Method:** 7-step workflow in `workflow/WORKFLOW.md` (Frame → Split → Research → Estimate → Decide → Proof → Pitch). Templates in `workflow/templates/`.
+- **Method:** frame the problem with a number, split work (TASKS.md), estimate before precision, freeze by Day 2 midday, red-team before the pitch.
 - **Calculations:** `calc/dge_calcs.py` has payback, NPV, IRR and sensitivity functions. Use it for the ROI.
 - **Earlier prep (predictive maintenance, effluent, FADERCO problem guide, mock challenges)** is archived at commit `23b15cd` on `main` (tag it `archive/pre-hackathon`). Not needed now; use only the FADERCO facts above.
 

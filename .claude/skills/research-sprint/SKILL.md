@@ -13,7 +13,7 @@ description: Timeboxed, question-driven research with a source-tagged log. Use w
    - Confidence H/M/L
    - Where to verify (named source or search string)
 4. Source order: organiser docs → `cheatsheets/` → official agencies (IEA, IRENA, World Bank, ministries) → papers (Google Scholar) → datasheets → press.
-5. Add every fact to `research-log.md` (template in `workflow/templates/`).
+5. Add every fact to `research-log.md`.
 6. End with "Key insights" (max 5) and "Open questions".
 
 Useful search strings:
