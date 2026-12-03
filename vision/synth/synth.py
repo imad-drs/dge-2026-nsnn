@@ -84,8 +84,13 @@ def auto_defect_mask(img, sheet, box=None):
     g_fill[sheet == 0] = paper  # hide the backdrop so the sheet border is not seen as a defect
     bg = cv2.medianBlur(g_fill.astype(np.uint8), odd(min(g.shape) / 12)).astype(np.float32)
     d = cv2.GaussianBlur(np.abs(g_fill - bg), (5, 5), 0)
-    dark = (sheet > 0) & (g < 0.5 * paper)  # holes/tears show the dark backdrop through the paper
-    region = (cv2.erode(sheet, np.ones((9, 9), np.uint8)) > 0) | dark
+    ss = short_side(sheet)
+    # holes/tears show the dark backdrop through the paper. Opening removes the thin dark slivers
+    # between a wavy/perforated sheet edge and its convex hull (not defects).
+    dark = ((sheet > 0) & (g < 0.5 * paper)).astype(np.uint8)
+    dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((odd(ss * 0.015),) * 2, np.uint8)) > 0
+    border = odd(ss * 0.03)  # the edge band is shadowy and jagged: texture test only inside it
+    region = (cv2.erode(sheet, np.ones((border, border), np.uint8)) > 0) | dark
     if box is not None:
         x0, y0, x1, y1 = box
         r = np.zeros_like(region)
@@ -298,8 +303,10 @@ DRAW = {"hole": draw_hole, "tear": draw_tear, "fold": draw_fold, "stain": draw_s
 
 
 # ------------------------------------------- transplant of real defects
-def transplant(dst, dst_sheet, src, src_mask, target_size, rng):
-    """Cut a real defect, resize it (x and y independently), rotate, flip, blend it in."""
+def transplant(dst, dst_sheet, src, src_mask, target_size, rng, free=True):
+    """Cut a real defect, resize it (x and y independently), rotate, flip, blend it in.
+    free=False (folds: the patch carries emboss pattern): keep the size within ±20% and turn by
+    multiples of 90° only, so the pasted pattern still matches the sheet's pattern."""
     ys, xs = np.where(src_mask > 0)
     if len(xs) == 0:
         return None
@@ -308,11 +315,14 @@ def transplant(dst, dst_sheet, src, src_mask, target_size, rng):
     x1, y1 = min(src.shape[1], xs.max() + pad), min(src.shape[0], ys.max() + pad)
     patch, pm = src[y0:y1, x0:x1].copy(), src_mask[y0:y1, x0:x1].copy()
     cur = max(xs.max() - xs.min(), ys.max() - ys.min(), 4)
-    s = target_size / cur
-    sx, sy = s * rng.uniform(0.75, 1.33), s * rng.uniform(0.75, 1.33)
+    if free:
+        s = target_size / cur
+        sx, sy = s * rng.uniform(0.75, 1.33), s * rng.uniform(0.75, 1.33)
+    else:
+        sx = sy = rng.uniform(0.85, 1.2)
     patch = cv2.resize(patch, None, fx=sx, fy=sy, interpolation=cv2.INTER_LINEAR)
     pm = cv2.resize(pm, (patch.shape[1], patch.shape[0]), interpolation=cv2.INTER_NEAREST)
-    ang = rng.uniform(0, 360)
+    ang = rng.uniform(0, 360) if free else 90 * rng.integers(4) + rng.uniform(-4, 4)
     ph, pw = pm.shape
     D = int(np.hypot(ph, pw)) + 4
     Mr = cv2.getRotationMatrix2D((pw / 2, ph / 2), ang, 1.0)
@@ -405,6 +415,7 @@ class Photo:
         self.img = load(path, size)
         self.sheet = sheet_mask(self.img)
         self.mask = np.zeros(self.img.shape[:2], np.uint8)  # class_id+1 per pixel
+        self.cut = self.mask  # region a transplant cuts out (tighter than the label for hand boxes)
         if cls is None:
             return
         cid = CLASSES.index(cls) + 1
@@ -418,20 +429,52 @@ class Photo:
             self.mask[self.sheet > 0] = cid
             self.label_src = "sheet"
         elif txt.exists():
+            self.cut = np.zeros_like(self.mask)
             for line in txt.read_text().split("\n"):
                 p = line.split()
                 if len(p) < 5:
                     continue
                 xc, yc, bw, bh = (float(v) for v in p[1:5])
-                box = (int((xc - bw / 2) * w), int((yc - bh / 2) * h), int((xc + bw / 2) * w), int((yc + bh / 2) * h))
-                m = auto_defect_mask(self.img, self.sheet, box)
-                if m.sum() == 0:  # fall back to the box itself
-                    m[box[1]:box[3], box[0]:box[2]] = 255
-                self.mask[m > 0] = cid
+                x0, y0 = max(0, int((xc - bw / 2) * w)), max(0, int((yc - bh / 2) * h))
+                x1, y1 = min(w, int((xc + bw / 2) * w)), min(h, int((yc + bh / 2) * h))
+                # a hand-drawn box is trusted (class from the line, so one photo can hold several classes).
+                # For holes/tears keep only the opening (dark backdrop) + a fringe, so a transplant carries
+                # the defect and not a block of emboss pattern.
+                c_line = int(p[0])
+                self.mask[y0:y1, x0:x1] = c_line + 1  # label = the box exactly as drawn
+                m = np.zeros((h, w), np.uint8)
+                m[y0:y1, x0:x1] = 1
+                if CLASSES[c_line] in ("hole", "tear"):
+                    g = cv2.cvtColor(self.img, cv2.COLOR_BGR2GRAY)
+                    dark = (g < 0.5 * np.median(g[self.sheet > 0])) & (m > 0)
+                    if dark.sum() > 0.05 * m.sum():
+                        k = odd(short_side(self.sheet) * 0.02)
+                        m = cv2.dilate(dark.astype(np.uint8), np.ones((k, k), np.uint8)) & m
+                self.cut[m > 0] = c_line + 1  # what a transplant cuts out
             self.label_src = "box"
         else:
             self.mask[auto_defect_mask(self.img, self.sheet) > 0] = cid
             self.label_src = "auto"
+
+
+class Crop:
+    """A defect-free rectangle cut from a defect photo, used as an extra clean sheet."""
+    def __init__(self, photo, rng, tries=60):
+        self.cls, self.path, self.ok = None, photo.path, False
+        x, y, w, h = cv2.boundingRect(photo.sheet)
+        inner = cv2.erode(photo.sheet, np.ones((odd(min(w, h) * 0.05),) * 2, np.uint8))
+        bad = cv2.dilate((photo.mask > 0).astype(np.uint8), np.ones((odd(min(w, h) * 0.06),) * 2, np.uint8))
+        for _ in range(tries):
+            cw, ch = int(w * rng.uniform(0.35, 0.7)), int(h * rng.uniform(0.35, 0.7))
+            cx, cy = x + int(rng.integers(0, max(1, w - cw))), y + int(rng.integers(0, max(1, h - ch)))
+            if inner[cy:cy + ch, cx:cx + cw].min() > 0 and bad[cy:cy + ch, cx:cx + cw].max() == 0:
+                H, W = photo.img.shape[:2]
+                s = min(W / cw, H / ch)  # zoom the crop back to the photo size: paper fills the frame
+                self.img = cv2.resize(photo.img[cy:cy + ch, cx:cx + cw], (int(cw * s), int(ch * s)), interpolation=cv2.INTER_LINEAR)
+                self.sheet = np.full(self.img.shape[:2], 255, np.uint8)
+                self.mask = np.zeros(self.img.shape[:2], np.uint8)
+                self.ok = True
+                return
 
 
 def list_imgs(d):
@@ -475,7 +518,7 @@ class Writer:
             w.writerows(self.rows)
         names = "\n".join(f"  {i}: {c}" for i, c in enumerate(CLASSES))
         (self.out / "data.yaml").write_text(
-            f"path: {self.out.resolve()}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n{names}\n"
+            f"# no path: line on purpose, Ultralytics then uses this file's folder (zip-friendly)\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n{names}\n"
         )
 
 
@@ -599,15 +642,27 @@ def generate(args):
 
     # 3. synthetic train images: real defects transplanted at new sizes + procedural defects
     train_good = pools["train"]["good"]
-    if not train_good:
-        print("No good photos in train: skipping synthetic images.")
+    train_def = [p for k in CLASSES for p in pools["train"].get(k, [])]
+    # Few clean sheets? Two more sources of backgrounds, both honest about their labels:
+    #  - defect photos as canvases: their own real defects stay labelled, synthetic ones are added;
+    #  - clean crops: rectangles of a defect photo that touch no labelled defect -> extra negatives.
+    clean = [Crop(p, rng) for p in train_def for _ in range(getattr(args, "crops", 3))]
+    clean = [c for c in clean if c.ok]
+    canvases = train_good + (train_def if getattr(args, "defect_canvas", True) else [])
+    negatives = train_good + clean
+    print(f"Canvases: {len(train_good)} clean sheets + {len(canvases) - len(train_good)} defect photos; "
+          f"negatives: {len(train_good)} clean sheets + {len(clean)} clean crops")
+    if not canvases:
+        print("No photos in train: skipping synthetic images.")
     classes = [c for c in args.classes if c in CLASSES]
-    for i in range(args.n if train_good else 0):
-        base = train_good[rng.integers(len(train_good))]
+    for i in range(args.n if canvases else 0):
+        neg = negatives and rng.random() < args.good_frac  # defect-free example (fights false rejects)
+        pool = negatives if neg else canvases
+        base = pool[rng.integers(len(pool))]
         img, sheet = base.img.copy(), base.sheet.copy()
-        mask = np.zeros(sheet.shape, np.uint8)
-        if rng.random() < args.good_frac:  # augmented good sheet = negative example (fights false rejects)
-            cls_tag, sev, method = "good", "", "aug_good"
+        mask = base.mask.copy()  # real defects already on the canvas stay labelled
+        if neg:
+            cls_tag, sev, method = "good", "", "clean_crop" if isinstance(base, Crop) else "aug_good"
         else:
             n_def = 2 if rng.random() < 0.15 else 1
             for _ in range(n_def):
@@ -616,22 +671,31 @@ def generate(args):
                 lo, hi = (SHAPE_SEVERITY if c == "shape" else SEVERITY)[sev]
                 frac = rng.uniform(lo, hi)
                 size = frac * short_side(sheet)
-                donors = pools["train"].get(c, [])
+                cid = CLASSES.index(c) + 1
+                donors = [p for k in CLASSES for p in pools["train"].get(k, []) if (p.mask == cid).any()]
                 m, method = None, "procedural"
                 if c != "shape" and donors and rng.random() < args.transplant_frac:
                     d = donors[rng.integers(len(donors))]
-                    m = transplant(img, sheet, d.img, (d.mask > 0).astype(np.uint8) * 255, size, rng)
+                    n_c, lab = cv2.connectedComponents((d.cut == cid).astype(np.uint8))
+                    one = (lab == rng.integers(1, n_c)).astype(np.uint8) * 255  # one defect of that class
+                    if c == "fold":  # keep the donor's sheet edge and backdrop out of the patch
+                        one &= cv2.erode(d.sheet, np.ones((odd(short_side(d.sheet) * 0.04),) * 2, np.uint8))
+                        if not one.any():
+                            one = None
+                    m = None if one is None else transplant(img, sheet, d.img, one, size, rng, free=(c != "fold"))
                     method = "transplant"
                 if m is None:
                     method = "procedural"
                     if c == "shape":
-                        if (mask == CLASSES.index("shape") + 1).any():
+                        if mask.any():  # reshaping would move the real defects off their labels
                             continue
                         m = draw_shape(img, sheet, frac, rng)
                         mask[mask > 0] = 0  # sheet changed: keep only the shape label
                     else:
                         m = DRAW[c](img, sheet, size, rng)
                 mask[(m > 0) & (mask == 0)] = CLASSES.index(c) + 1
+            if base.cls is not None:
+                method += "_on_defect_photo"
             cls_tag = "+".join(sorted({CLASSES[v - 1] for v in np.unique(mask) if v}))
         ORI = orientations(getattr(args, "rot", False))
         fname = list(ORI)[rng.integers(len(ORI))]
@@ -695,6 +759,8 @@ def main():
     ap.add_argument("--good-frac", type=float, default=0.3, help="share of synthetic images left defect-free")
     ap.add_argument("--transplant-frac", type=float, default=0.6, help="share of defects cut from real photos")
     ap.add_argument("--no-geo", dest="geo", action="store_false", help="turn off small tilt/zoom/perspective on synthetic images")
+    ap.add_argument("--crops", type=int, default=3, help="clean-crop attempts per training defect photo (extra negatives)")
+    ap.add_argument("--no-defect-canvas", dest="defect_canvas", action="store_false", help="paste synthetic defects on clean sheets only")
     ap.add_argument("--rot", action="store_true", help="add 90/270 deg rotations: 8 orientations per real photo instead of 4")
     ap.add_argument("--test-flips", action="store_true", help="also flip test photos (inflates n, off by default)")
     ap.add_argument("--clean", action="store_true", help="delete --out first")

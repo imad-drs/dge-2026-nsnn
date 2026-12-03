@@ -9,6 +9,18 @@ python vision/synth/synth.py --input data/raw --out data/synth --n 800 --seed 42
 yolo detect train data=data/synth/data.yaml model=yolov8n.pt imgsz=1024   # then train
 ```
 
+## Colab training (batch1 dataset)
+
+```python
+# upload dataset_batch1_3k_640.zip to Google Drive first
+!pip -q install ultralytics
+from google.colab import drive; drive.mount('/content/drive')
+!unzip -q /content/drive/MyDrive/dataset_batch1_3k_640.zip -d /content/ds
+!yolo detect train data=/content/ds/data.yaml model=yolov8n.pt imgsz=640 epochs=60 batch=32 patience=15 fliplr=0 mosaic=1.0
+!yolo detect val data=/content/ds/data.yaml model=runs/detect/train/weights/best.pt split=test
+```
+`fliplr=0` because the flips are already in the data. Report recall on `split=test` (real photos only).
+
 ## Dashboard
 
 ```bash
@@ -32,6 +44,7 @@ data/raw/test/good/, test/defects/<class>/   OPTIONAL: separate photos used only
 
 - **Dark backdrop** (black cloth), ring light, fixed camera height. The script finds the sheet as "bright paper on dark", and holes/tears show black through the paper, which makes them easy to label.
 - `shape` = wrong size or shape (cut corner, skewed cut, sheet too short/narrow). Its label is the whole sheet.
+- Hand labels: a `.txt` box is trusted as drawn and its class comes from the line, so one photo can hold several defects. For holes/tears only the dark opening + fringe is cut for transplants; folds are transplanted at ±20% size and 90° turns only, so the emboss pattern still matches. See `real_labels/`.
 - Labels are optional: put `photo.txt` (YOLO box) or `photo.png` (white = defect) next to a photo. Otherwise the script auto-labels it. **Folds are faint: label them by hand.** The script prints the photos where it found nothing.
 
 ## 2. What the script does (principle)
@@ -49,6 +62,7 @@ data/raw/test/good/, test/defects/<class>/   OPTIONAL: separate photos used only
 | 8b. Camera realism | Small turn (±8°) and tiny perspective on synthetic images; uneven light (ring-light vignette, side gradient). **No zoom on purpose**: the camera height is fixed on the line, so sheet size is the signal for `shape` | Real photos are never perfectly square or evenly lit |
 | 8c. `--rot` | Adds 90°/270° turns: 8 orientations per real photo instead of 4 | Sheets have no "up" |
 | 8d. Safety | A defect photo where no defect was found is **skipped** (else it would teach "this defect is good"); `stats.txt` gives boxes per class and split, defect-free share, median box size | Catch imbalance before training |
+| 8e. Few clean sheets | Defect photos are also used as canvases (their real defects stay labelled, synthetic ones are added), and defect-free crops of defect photos become extra negatives (`--crops`, `--no-defect-canvas`) | Batch1 had 1 clean sheet: without this every synthetic image had the same background |
 | 9. Test set | Real photos only, no flips (`--test-flips` to override) | KPIs on real defects; the count of unique defects is honest |
 
 Severity = defect size as a share of the sheet's short side: **small 3–6%, medium 6–12%, large 12–25%** (`--severities small medium`).
