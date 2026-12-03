@@ -102,6 +102,8 @@ ROI levers, biggest first: export claims and returned containers avoided, broke/
 - **Pitch structure (agreed):** problem → cost → solution → demo → ROI → roadmap.
 - **Jury lesson from our mock (1 Dec):** the coach-style scoring rewarded problem understanding and ROI in DA most. Lead with a number, tag every figure, show the demo early.
 - **Method:** frame the problem with a number, split work (TASKS.md), estimate before precision, freeze by Day 2 midday, red-team before the pitch.
+- **Our hardware (confirmed by imad, 3 Dec 11:09):** laptops with NVIDIA GPUs (models TBC), but training/eval runs on **Colab T4** by preference. Controller: **STM32 Nucleo-F446RE** (reject timing / trigger, not vision). Lighting: **ring light**. Test product: **tissue sheets** we can photograph. No ESP32-CAM listed; camera = laptop webcam or phone (TBC). Latency KPI must be measured on the laptop GPU, not Colab, since the brief says "on the demo hardware".
+- **Model roadmap (imad):** PatchCore (unsupervised) now; add a supervised detector once FADERCO defect data is collected. Keep PatchCore as the safety net for unseen defects.
 - **Calculations:** `calc/dge_calcs.py` has payback, NPV, IRR and sensitivity functions. Use it for the ROI.
 - **Earlier prep (predictive maintenance, effluent, FADERCO problem guide, mock challenges)** is archived at commit `23b15cd` on `main` (tag it `archive/pre-hackathon`). Not needed now; use only the FADERCO facts above.
 
