@@ -1,22 +1,30 @@
 # C. Line architecture + cost / ROI
 
 **Latest result (Expected scenario, literature KPIs, before our model's results):**
-**CAPEX ≈ 1.9 M DA per line, net savings ≈ 9.6 M DA/yr, payback ≈ 2.4 months, NPV (5 yr, 10%) ≈ 35 M DA. It pays back even if only ~15 customer complaints a year are avoided.** [ESTIMATE: `roi_model.xlsx`]
+**CAPEX ≈ 2.2 M DA per line, net savings ≈ 3.3 M DA/yr, payback ≈ 8 months, NPV (5 yr, 10%) ≈ 10 M DA. Escaped defects fall from ~900 to ~170 ppm.** [ESTIMATE: `roi_model.xlsx`]
 
-The catch: **the false-reject rate decides the ROI.** Each +0.1 pt of false rejects costs ≈ 0.8 M DA/yr per line. Expected break-even is 1.7% false rejects. In the pessimistic world (manual inspection already finds 80%, few drifts, cheap complaints) the project loses money unless false rejects stay under ~0.12%. So we tune the threshold for false rejects ≤ 0.5% and keep an operator re-check on the reject bin.
+Two design choices decide the ROI:
+1. **Reject one roll lane, not the whole log.** The sheet camera knows where across the web the defect is, so after the log saw we eject only that roll (+1 neighbour). If we reject whole logs (pessimistic column), the false rejects alone cost ~5.8 M DA/yr and the project never pays back.
+2. **Keep false rejects low.** Expected break-even is ~5% false rejects; each +0.1 pt costs ~67k DA/yr per line with lane rejection (~0.6 M DA/yr with whole-log rejection).
 
 | Per line, per year | Pessimistic | Expected | Optimistic |
 |---|---|---|---|
+| Line output (cross-check: FADERCO ≈ 60 kt) | 8.6 kt | 13 kt | 21.6 kt |
 | AI recall / false-reject rate | 90% / 1% | 94.3% / 0.5% | 97.15% / 0.09% |
-| Escaped defective logs: today → with AI | 6,750 → 3,375 | 27,000 → 5,130 | 115,500 → 6,584 |
-| A. Complaints and claims saved | 0.8 M DA | 6.4 M DA | 19.0 M DA |
-| B. Waste cut (drifts caught in 1 min, not 15) | 0.8 M DA | 7.5 M DA | 64.7 M DA |
-| C. False-reject cost | −10.8 M DA | −4.0 M DA | −0.6 M DA |
-| CAPEX | 2.5 M DA | 1.9 M DA | 1.6 M DA |
-| **Net savings** | **−9.5 M DA/yr** | **9.6 M DA/yr** | **85 M DA/yr** |
-| **Payback** | never | **2.4 months** | 0.2 months |
+| Rolls ejected per detection | 24 (whole log) | 2 | 1 |
+| Escaped defects: today → with AI (ppm) | 400 → 200 | 900 → 171 | 5,000 → 285 |
+| A. Complaints and claims saved | 0.14 M DA | 1.5 M DA | 13.6 M DA |
+| B. Waste cut (drifts caught in 1 min, not 15) | 0.29 M DA | 2.5 M DA | 27.7 M DA |
+| C. False-reject cost | −5.8 M DA | −0.2 M DA | −0.02 M DA |
+| OPEX (maintenance, model upkeep, re-check operator, power) | 0.54 M DA | 0.47 M DA | 0.53 M DA |
+| CAPEX | 2.8 M DA | 2.2 M DA | 1.8 M DA |
+| **Net savings** | **−5.9 M DA/yr** | **3.3 M DA/yr** | **43 M DA/yr** |
+| **Payback** | never | **~8 months** | ~0.5 months |
+| Break-even: complaints to avoid in year 1 | 262 | 48 | 9 |
 
-Sanity check: industry web-inspection paybacks are "< 6 months" [S23], and our expected case falls inside that range.
+Sanity check: published web-inspection paybacks are "< 6 months" [S23], the same order as ours. The pessimistic case shows the trap the jury will ask about (whole-log rejection plus a poorly tuned threshold), and our design avoids it.
+
+Red-team fixes already applied: the export share of complaints went from 25% to 10% (25% is a 2028 target), the domestic complaint cost was cut, the defect rate was cut to 0.3% so escapes sit near the 200–500 ppm benchmark, line output was capped at ~20% of FADERCO, re-check labour was added to OPEX, a spares kit was added to the BOM, and installation is done during a planned stop. Known overlap: drift defects that escape are also inside lever A, which is small at expected values.
 
 ## Files
 - `roi_model.xlsx`: the model, with live formulas. Sheets: **Dashboard** (answer), **Inputs** (every number, three scenarios, tag + source), **Model_KPIs** (paste the test-set confusion matrix here), **Savings** (confusion matrix on a year of production + levers A–D), **BOM**, **Finance** (payback, NPV, IRR, break-even, N-line scale-up), **Sources**.
@@ -30,7 +38,7 @@ Sanity check: industry web-inspection paybacks are "< 6 months" [S23], and our e
 ## The logic in one line
 `logs/yr × defect rate × (AI recall − manual recall)` = escapes avoided → complaints avoided (Essity rate 2.6 per kt [S3]) × cost per complaint, **plus** drift waste avoided (events × minutes saved × logs/min × loss per log), **minus** false rejects (good logs × FPR × (1 − re-check) × loss per log), minus OPEX.
 
-Unit = one **log** at the rewinder/log-saw infeed. A defective sheet means the whole log is rejected, which lines already do at every mother-roll change [S5]. Time budget at 30 logs/min = **2,000 ms per log**, so a 10 ms model uses about 1% of it.
+Camera = sheet web at the rewinder (both faces). Decision = one **log**; ejection = only the roll lane where the defect sits, after the log saw. Lines already reject logs at every mother-roll change [S5]. Time budget at 20 logs/min = **3,000 ms per log** (≈ 116 ms per roll), so a 10 ms model × 2 cameras uses under 1% of it.
 
 ## Confusion matrix (what each cell means for FADERCO)
 | | AI says defect (reject) | AI says good (pass) |
@@ -61,7 +69,7 @@ Recall = TP/(TP+FN). False-reject rate = FP/(FP+TN). Accuracy = (TP+TN)/all, whi
 ## Bill of materials (1 inspection station = 1 line)
 | Item | Qty | Unit price | DA (landed ×1.35) | Tag |
 |---|---|---|---|---|
-| Hikrobot MV-CS050-10GC 5 MP GigE camera | 2 | $990 | 360,855 | SOURCE [S19] |
+| Hikrobot MV-CS050-10GC 5 MP GigE camera (both faces of the sheet) | 2 | $990 | 360,855 | SOURCE [S19] |
 | 12 mm C-mount lens | 2 | $250 | 91,125 | ASSUMPTION |
 | 300 mm LED bar + strobe controller | 2 | $450 | 164,025 | ASSUMPTION |
 | Industrial PC + GPU (alt: Jetson Orin Nano Super $249 [S21]) | 1 | $2,500 | 455,625 | ASSUMPTION |
@@ -70,9 +78,10 @@ Recall = TP/(TP+FN). False-reject rate = FP/(FP+TN). Accuracy = (TP+TN)/all, whi
 | Festo VUVG 5/2 solenoid valve | 1 | $91.90 | 16,749 | SOURCE [S20] |
 | Reject flap / air nozzle + FRL (reuse the line's reject gate if it has one) | 1 | $350 | 63,788 | ASSUMPTION |
 | IP65 enclosure, mounts, cables, PoE switch, UPS | 1 | $900 | 164,025 | ASSUMPTION |
-| Integration (2 eng × 15 d), on-site labelling (10 d), training (2 d) | 42 d | 7,091 DA/d | 297,818 | ESTIMATE [S18] |
-| Contingency 15% | | | 247,569 | ASSUMPTION |
-| **Total** | | | **≈ 1.90 M DA** | |
+| Spares kit (camera + lens + PC SSD image) | 1 | $1,300 | 236,925 | ASSUMPTION |
+| Integration (2 eng × 15 d, planned stop), on-site labelling (10 d), training (2 d) | 42 d | 7,091 DA/d | 297,818 | ESTIMATE [S18] |
+| Contingency 15% | | | 283,108 | ASSUMPTION |
+| **Total** | | | **≈ 2.17 M DA** | |
 
 FX: 135 DA/$ [ASSUMPTION, team rate]; 151.0 DA/€ official [S16]. Discount rate 10% = Bank of Algeria policy rate 2.75% [S17] + risk premium [ASSUMPTION].
 
