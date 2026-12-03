@@ -48,15 +48,21 @@ def main():
     ap.add_argument("--neg-frac", type=float, default=0.45, help="share of defect-free images (to measure false rejects)")
     ap.add_argument("--train-sheet-frac", type=float, default=0.4, help="max share of negatives cut from the train clean sheet")
     ap.add_argument("--classes", nargs="+", default=["hole", "tear", "fold"])
+    ap.add_argument("--canvas-split", choices=["val", "train"], default="val",
+                    help="val = strict (unseen photos); train = same-paper test (new compositions of the training photos)")
     ap.add_argument("--min-vis", type=float, default=12, help="drop invisible synthetic defects (same rule as synth.py)")
     args = ap.parse_args()
     assert args.seed != args.train_seed, "use a different seed from the training set"
+    if args.canvas_split == "train":
+        args.train_sheet_frac = 1.0  # all negatives from the training paper too
 
     pools = rebuild_split(Path(args.input), args.size, args.train_seed, args.split)
-    held = pools["val"]
+    # val (default): photos the model never trained on. train: same photos as training ("same paper")
+    # but NEW defects, placements, crops and lighting; no training image is reused.
+    held = [p for p in pools[args.canvas_split] if p.cls is not None] or pools[args.canvas_split]
     train_good = [p for p in pools["train"] if p.cls is None]
     print("train photos:", sorted(p.path.name for p in pools["train"]))
-    print("val photos (canvases + donors):", sorted(p.path.name for p in held))
+    print(f"{args.canvas_split} photos (canvases + donors):", sorted(p.path.name for p in held))
     print("real test photos (left out):", sorted(p.path.name for p in pools["test"]))
 
     rng = np.random.default_rng(args.seed)
