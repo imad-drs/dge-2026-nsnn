@@ -10,17 +10,14 @@ Team repo for DGE 2026 (ENP Algiers, 3–4 Dec 2026). Challenge: automated quali
 
 ## Layout
 ```
-CONTEXT.md   TASKS.md   CLAUDE.md      root docs (Lead only)
+CONTEXT.md   TASKS.md   CLAUDE.md   root docs (Lead only)
 vision/      A: model, training notebook, KPI evaluation
 demo/        B: live demo + ESP32 ejection signal
 roi/         C: line architecture, cost, ROI
-pitch/       D: deck, script, jury Q&A
-calc/        dge_calcs.py: payback, NPV, IRR, sensitivity
-plan/        roles, rubric, event-day checklist
-workflow/    7-step method + templates
-cheatsheets/ business basics, sensors, Algeria context, sources
-prompts/     prompt library
-design/      slide template brief
+pitch/       D: deck, script, jury Q&A, slide style brief, pitch outline
+calc/        kept for C: payback, NPV, IRR, sensitivity (dge_calcs.py)
+plan/        kept for the Lead: roles, scoring rubric, event-day checklist
+cheatsheets/ kept for C and B: business basics (CAPEX/OPEX/NPV), sensors quick ref, sources
 .claude/     agents and skills for Claude Code
 ```
 

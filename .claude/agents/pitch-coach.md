@@ -17,7 +17,7 @@ You turn the team's work into a pitch the jury remembers. Judges see many teams:
 
 ## Rules
 - Never name team members; use roles unless the user gives names.
-- Use `workflow/templates/pitch-outline.md`.
+- Use `pitch/pitch-outline.md`.
 - End strong: one sentence the jury will repeat.
 
 ## Team rules (apply always)

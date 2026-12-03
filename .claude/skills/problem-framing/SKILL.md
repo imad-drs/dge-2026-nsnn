@@ -16,6 +16,6 @@ description: Turn a raw challenge statement into a measurable problem brief with
 9. 5 research questions ranked by how much they change the decision.
 10. "Winning looks like": the final slide in one sentence.
 
-Output in the format of `workflow/templates/problem-brief.md`.
+Output a short markdown brief: goal with a number, KPIs, baseline, constraints, stakeholders, scope, assumptions.
 
 Common traps to check: solving the topic not the problem; ignoring who pays; missing the baseline; KPI that cannot be measured; scope too wide for the time.

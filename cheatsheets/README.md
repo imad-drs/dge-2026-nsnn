@@ -5,6 +5,5 @@ One page per topic. Values are typical orders of magnitude for orientation, **no
 | File | Topic |
 |---|---|
 | `sensors-quickref.md` | Which sensor for which quantity, and IoT stack |
-| `algeria-energy.md` | Actors, mix, programmes, context to check |
 | `business-basics.md` | CAPEX/OPEX, payback, NPV, business models, funding |
 | `sources.md` | Where to find real numbers fast |
