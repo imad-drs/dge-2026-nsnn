@@ -32,6 +32,7 @@ data/raw/test/good/, test/defects/<class>/   OPTIONAL: separate photos used only
 
 - **Dark backdrop** (black cloth), ring light, fixed camera height. The script finds the sheet as "bright paper on dark", and holes/tears show black through the paper, which makes them easy to label.
 - `shape` = wrong size or shape (cut corner, skewed cut, sheet too short/narrow). Its label is the whole sheet.
+- Hand labels: a `.txt` box is trusted as drawn and its class comes from the line, so one photo can hold several defects. For holes/tears only the dark opening + fringe is cut for transplants; folds are transplanted at ±20% size and 90° turns only, so the emboss pattern still matches. See `real_labels/`.
 - Labels are optional: put `photo.txt` (YOLO box) or `photo.png` (white = defect) next to a photo. Otherwise the script auto-labels it. **Folds are faint: label them by hand.** The script prints the photos where it found nothing.
 
 ## 2. What the script does (principle)
