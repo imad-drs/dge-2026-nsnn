@@ -24,13 +24,15 @@ from google.colab import drive; drive.mount('/content/drive')
 ## Dashboard
 
 ```bash
-pip install streamlit pandas
+pip install streamlit pandas openpyxl opencv-python
 streamlit run vision/synth/dashboard.py
 ```
 
 1. **Dataset**: sliders for every generator option, a one-defect playground (class, size, method, flip), build + download a zip for Colab.
 2. **Line + camera**: web speed, width, camera pixels, fps, exposure, model latency → mm per pixel, smallest visible defect, motion blur, web coverage, GPU load, time budget, with fixes when a limit is hit.
 3. **Threshold + KPIs**: upload `scores.csv` (`label,score` from the model on the real test set) or use stand-in scores → threshold slider, recall, false rejects, accuracy, confusion matrix, recall vs false-reject curve, escapes and false rejects per year in DA.
+
+4. **ROI**: 5 sliders (line speed, defect rate, cost per complaint, recall, false-reject rate) → payback, net savings/yr, 3-year net. Charts: 3-year cumulative cash vs the workbook scenarios, where the money comes from (A/B/C/OPEX), scenario table, payback vs detection threshold (uses tab 3's scores, so the threshold slider there moves the payback). Break-even line. Recall/false rejects come from the workbook, from tab 3's threshold, or manual. Every other input + the BOM is editable in an expander, with its tag and source. Same formulas as `roi/roi_model.xlsx` via `roi/roi_calc.py` (self-test: `python roi/roi_calc.py`, all three scenarios match the workbook to the dinar).
 
 The line-cadence simulation can plug in as another tab.
 

@@ -26,8 +26,14 @@ Sanity check: published web-inspection paybacks are "< 6 months" [S23], the same
 
 Red-team fixes already applied: the export share of complaints went from 25% to 10% (25% is a 2028 target), the domestic complaint cost was cut, the defect rate was cut to 0.3% so escapes sit near the 200–500 ppm benchmark, line output was capped at ~20% of FADERCO, re-check labour was added to OPEX, a spares kit was added to the BOM, and installation is done during a planned stop. Known overlap: drift defects that escape are also inside lever A, which is small at expected values.
 
+## Live dashboard (ROI tab)
+`streamlit run vision/synth/dashboard.py` → tab **4. ROI**. Reads every input, tag and source from `roi_model.xlsx` and runs the same formulas in `roi_calc.py` (`python roi/roi_calc.py` checks CAPEX, OPEX, net and NPV of all 3 scenarios against the workbook). With the official rate of 3 Dec 2026 (138.03 DA/$, 150.07 DA/€, Bank of Algeria) payback moves from 7.9 to 8.1 months.
+
+**Watch out (shown on the dashboard):** at Expected values, complaints alone don't pay back in 12 months (break-even ≈ 52 complaints/yr incl. false-reject cost; one line gets ≈ 34). The payback leans on the drift-waste saving too. Ask the coach for the drift frequency and complaint count.
+
 ## Files
 - `roi_model.xlsx`: the model, with live formulas. Sheets: **Dashboard** (answer), **Inputs** (every number, three scenarios, tag + source), **Model_KPIs** (paste the test-set confusion matrix here), **Savings** (confusion matrix on a year of production + levers A–D), **BOM**, **Finance** (payback, NPV, IRR, break-even, N-line scale-up), **Sources**.
+- `roi_calc.py`: the same model in Python, used by the dashboard.
 - `build_roi_model.py`: rebuilds the workbook from code: `python roi/build_roi_model.py`, then recalculate with `python .claude/skills/xlsx/scripts/recalc.py roi/roi_model.xlsx` (or just open it in Excel).
 
 ## How to plug in the model results (~18:00)
