@@ -495,7 +495,7 @@ class Writer:
             w.writerows(self.rows)
         names = "\n".join(f"  {i}: {c}" for i, c in enumerate(CLASSES))
         (self.out / "data.yaml").write_text(
-            f"path: {self.out.resolve()}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n{names}\n"
+            f"# no path: line on purpose, Ultralytics then uses this file's folder (zip-friendly)\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n{names}\n"
         )
 
 
