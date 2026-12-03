@@ -9,6 +9,19 @@ python vision/synth/synth.py --input data/raw --out data/synth --n 800 --seed 42
 yolo detect train data=data/synth/data.yaml model=yolov8n.pt imgsz=1024   # then train
 ```
 
+## Dashboard
+
+```bash
+pip install streamlit pandas
+streamlit run vision/synth/dashboard.py
+```
+
+1. **Dataset**: sliders for every generator option, a one-defect playground (class, size, method, flip), build + download a zip for Colab.
+2. **Line + camera**: web speed, width, camera pixels, fps, exposure, model latency → mm per pixel, smallest visible defect, motion blur, web coverage, GPU load, time budget, with fixes when a limit is hit.
+3. **Threshold + KPIs**: upload `scores.csv` (`label,score` from the model on the real test set) or use stand-in scores → threshold slider, recall, false rejects, accuracy, confusion matrix, recall vs false-reject curve, escapes and false rejects per year in DA.
+
+The line-cadence simulation can plug in as another tab.
+
 ## 1. Take the photos
 
 ```

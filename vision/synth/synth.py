@@ -576,6 +576,7 @@ def generate(args):
     for s, c in counts.items():
         print(f"  {s}: {c}")
     print("Check out/label_check/ (auto labels) and out/preview.jpg before training.")
+    return counts
 
 
 # ------------------------------------------------------------- demo data
