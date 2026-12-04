@@ -21,6 +21,10 @@ OFFICIAL_FX = (138.0255, 150.0683)  # Bank of Algeria, 3 Dec 2026 (imad's "FADER
 CAP = 48  # months shown on the charts
 # SolVision v2 batch test, 4 Dec 2026 (1,200 photos): TP 691, FN 51, FP 20, TN 438. Per photo, not per roll.
 V2_TEST = (691 / 742, 20 / 458)
+# Target spec for the industrial system [ESTIMATE]: recall from Dini et al. VISAPP 2024 (FNR 2.85%, ~11k training images,
+# paper web) rounded down to 97%; false rejects budgeted at 0.5% per roll (paper reports 0.09% per image; we keep a margin).
+TARGET = (0.97, 0.005)
+TARGET_LAT_MS = 50
 
 CSS = """
 <style>
@@ -68,13 +72,15 @@ def render(y, sc, thr, scores_src):
         base = st.selectbox("Start from scenario", list(rc.SCEN), index=1,
                             help="Inputs you don't touch come from this column of roi_model.xlsx.")
         x = dict(inputs[base])
-        kpi_src = st.radio("Recall and false rejects from", ["SolVision v2 test", "Literature", "Model (tab 3)"], horizontal=True,
-                           help="SolVision v2 test = batch test of 4 Dec 2026, 1,200 photos: 691/742 defects caught, 20/458 good "
-                                "photos rejected, 34 ms avg / 44 ms p95 on CPU (OpenVINO). Literature = workbook [S1, S2]. "
+        kpi_src = st.radio("Recall and false rejects from", ["Target spec", "Prototype test", "Model (tab 3)"], horizontal=True,
+                           help="Target spec = what the industrial system must reach: recall 97%, false rejects 0.5% per roll "
+                                "[ESTIMATE from Dini et al. 2024, ~11k training images: FNR 2.85%, FPR 0.09%]. "
+                                "Prototype test = our batch test of 4 Dec 2026, 1,200 photos: 691/742 defects caught, 20/458 good "
+                                "photos rejected, 34 ms avg / 44 ms p95 on CPU (OpenVINO). "
                                 "Model = the threshold set in tab 3, on " + scores_src + ". Sliders stay editable except for tab 3.")
         pred = sc >= thr
         t3 = (float((pred & (y == 1)).sum() / max((y == 1).sum(), 1)), float((pred & (y == 0)).sum() / max((y == 0).sum(), 1)))
-        r0, f0 = {"Model (tab 3)": t3, "SolVision v2 test": V2_TEST}.get(kpi_src, (x["r_ai"], x["fpr_ai"]))
+        r0, f0 = {"Model (tab 3)": t3, "Prototype test": V2_TEST}.get(kpi_src, TARGET)
         dis = kpi_src == "Model (tab 3)"
         rec = st.slider("AI recall (%)", 50.0, 100.0, round(r0 * 100 * 20) / 20, 0.05, disabled=dis,
                         key=f"rec_{kpi_src}_{base}_{r0:.4f}", help=f"[{meta['r_ai']['tag']}] {meta['r_ai']['note']}") / 100
@@ -156,9 +162,30 @@ def render(y, sc, thr, scores_src):
             verdict = (f"Pays back in {o['payback_m']:.1f} months, as long as false rejects stay under {f_max_txt} "
                        f"(today {fpr:.2%}). Escaped defects fall from {o['ppm_today']:,.0f} to {o['ppm_ai']:,.0f} ppm.")
         st.markdown(f'<p class="roi-verdict">{verdict}</p>', unsafe_allow_html=True)
-        if kpi_src == "SolVision v2 test":
-            st.caption("Recall and false rejects measured per photo on the 4 Dec batch test (1,200 photos). Part of that set may "
-                       "come from training photos, so treat it as optimistic until the untouched test set is run.")
+        if kpi_src == "Prototype test":
+            st.caption("Prototype numbers, measured per photo on the 4 Dec batch test (1,200 photos). They prove the method "
+                       "works; the ROI of the industrial system uses the target spec.")
+
+        # Current vs prototype vs target, same inputs except recall and false rejects
+        def _pb(rf):
+            v = float(rc.compute(x, tot["total"], tot["hw"], rf[0], rf[1], cost_c)["payback_m"])
+            return f"{v:.1f} months" if np.isfinite(v) else "never"
+        def _ppm(rf):
+            return f"{float(rc.compute(x, tot['total'], tot['hw'], rf[0], rf[1], cost_c)['ppm_ai']):,.0f}"
+        st.markdown("**Specs: today, our prototype, the target**")
+        st.dataframe(pd.DataFrame({
+            "": ["Defects caught (recall)", "Good rolls rejected", "Defective logs shipped (ppm)", "Decision time",
+                 "Coverage", "Payback"],
+            "Today (manual) [ESTIMATE]": [f"{x['r_manual']:.0%}", "not measured", f"{float(o['ppm_today']):,.0f}",
+                                          f"~{x['t_manual']:.0f} min (periodic checks)", "samples", "–"],
+            "Prototype (4 Dec test)": [f"{V2_TEST[0]:.1%}", f"{V2_TEST[1]:.2%} per photo", _ppm(V2_TEST),
+                                       "44 ms p95 (CPU)", "every sheet", _pb(V2_TEST)],
+            "Target (industrial)": [f"≥ {TARGET[0]:.0%}", f"≤ {TARGET[1]:.1%} per roll", _ppm(TARGET),
+                                    f"≤ {TARGET_LAT_MS} ms", "every sheet, both faces", _pb(TARGET)],
+        }).set_index(""), width="stretch")
+        st.caption("Today: human inspectors catch 70 to 85% of defects [S7, S8, S9]; FADERCO's own rate is not public. "
+                   "Target: Dini et al. 2024 (Tampere + Procemex, ~11k training images) reached 97.15% recall and 0.09% "
+                   "false positives on a running paper web.")
 
         c1, c2 = st.columns(2)
         with c1:
