@@ -96,6 +96,9 @@ SRC = {
     "S24": ("Fabrico, OEE for tissue converting (illustrative example)",
             "https://www.fabrico.io/blog/oee-for-tissue-converting/",
             "Illustrative line: 2,940 rejected of 147,000 rolls (2.0%), quality rate 98%"),
+    "S25": ("Basler, racer 2 r2L4096-29gm line-scan camera (net list price, Dec 2026)",
+            "https://www.baslerweb.com/en-us/shop/r2l4096-29gm",
+            "USD 857 net list, 4k, 29 kHz line rate, GigE"),
 }
 
 # ---------------------------------------------------------------- README sheet
@@ -365,15 +368,17 @@ for j, w in enumerate([34, 44, 7, 12, 10, 10, 18, 16, 14, 70], 1):
     bm.column_dimensions[get_column_letter(j)].width = w
 day_rate = f"{I('eng_salary','D')}*{I('load','D')}/{I('work_days','D')}"
 BOM = [
-    ("Industrial camera", "Hikrobot MV-CS050-10GC, 5 MP, GigE, global shutter", 2, 990, "USD", 1, "SOURCE S19", "2 cameras = both faces of the sheet (one face missed 47% of defects in [S1])."),
-    ("Lens", "12 mm C-mount, 5 MP class (e.g. Computar M1214-MP2)", 2, 250, "USD", 1, "ASSUMPTION", "Verify on a distributor quote."),
-    ("LED lighting", "300 mm white bar light + strobe controller", 2, 450, "USD", 1, "ASSUMPTION", "Lighting decides recall [S1]. Verify with Basler/Smart Vision Lights quote."),
+    ("Line-scan camera", "Basler racer 2 r2L4096-29gm, 4k, 29 kHz, GigE (one camera, top face)", 1, 857, "USD", 1, "SOURCE S25", "4,096 px over a 2.6 m web = 0.63 mm/px; 500 m/min needs 13.1 kHz, camera does 29 kHz. Holes and tears also show in transmitted light."),
+    ("Line-scan lens", "Lens for a 4k line-scan sensor", 1, 400, "USD", 1, "ASSUMPTION", "Verify on a distributor quote."),
+    ("Reflected line light", "2.6 m LED line light + strobe controller", 1, 2500, "USD", 1, "ASSUMPTION", "Lighting decides recall [S1]. Get a quote (Smart Vision Lights, Basler distributor)."),
+    ("Transmitted backlight", "2.6 m LED line backlight under the free span", 1, 2500, "USD", 1, "ASSUMPTION", "Shows holes, tears and thin spots through the sheet. Get a quote."),
     ("Edge AI computer", "Fanless industrial PC + RTX-class GPU", 1, 2500, "USD", 1, "ASSUMPTION", "Low-cost option: Jetson Orin Nano Super USD 249 [S21] + industrial carrier."),
     ("Reject timing controller", "STM32 Nucleo-F446RE + 24 V opto-isolated I/O board", 1, 50, "USD", 1, "ASSUMPTION", "We already own the Nucleo. In production: one digital output to the line PLC."),
     ("Trigger sensor", "Photoelectric sensor or encoder for log position", 1, 150, "USD", 1, "ASSUMPTION", ""),
     ("Solenoid valve", "Festo VUVG 5/2, G1/8, 24 V DC", 1, 91.90, "USD", 1, "SOURCE S20", ""),
     ("Reject actuator", "Pneumatic flap/pusher or air nozzle + fittings + FRL", 1, 350, "USD", 1, "ASSUMPTION", "Lines already reject logs at roll changes [S5]: reuse the existing reject gate if present (saves this line)."),
     ("Enclosure and install kit", "IP65 enclosure, mounts, cables, PoE switch, small UPS", 1, 900, "USD", 1, "ASSUMPTION", ""),
+    ("Data store (NAS)", "4 TB NAS for flagged images and retraining", 1, 400, "USD", 1, "ASSUMPTION", "Feeds the monthly retraining loop."),
     ("Spares kit", "1 spare camera + lens + PC SSD image", 1, 1300, "USD", 1, "ASSUMPTION", "Keeps the line running if a part fails."),
     ("Integration labour", "2 engineers × 15 days, done during a planned line stop", 30, None, "DA", 0, "ESTIMATE", "Day rate = engineer salary [S18] × load / working days. No lost production: install in a planned stop."),
     ("Data collection + model tuning on site", "Labelling real FADERCO defects, threshold tuning", 10, None, "DA", 0, "ESTIMATE", ""),
@@ -399,7 +404,7 @@ for item, spec, q, up, cur, imp, tag, note in BOM:
         bm.cell(row=r, column=j).border = BOX; bm.cell(row=r, column=j).font = BLK
     r += 1
 last = r - 1
-hw_last = first + 9  # first 10 rows are hardware
+hw_last = first + sum(1 for b in BOM if b[4] != "DA") - 1  # hardware rows come first
 BMR = {}
 summary = [
     ("hw", "Hardware (landed)", f"=SUM(H{first}:H{hw_last})"),

@@ -181,7 +181,7 @@ def render(y, sc, thr, scores_src):
             "Prototype (4 Dec test)": [f"{V2_TEST[0]:.1%}", f"{V2_TEST[1]:.2%} per photo", _ppm(V2_TEST),
                                        "44 ms p95 (CPU)", "every sheet", _pb(V2_TEST)],
             "Target (industrial)": [f"≥ {TARGET[0]:.0%}", f"≤ {TARGET[1]:.1%} per roll", _ppm(TARGET),
-                                    f"≤ {TARGET_LAT_MS} ms", "every sheet, both faces", _pb(TARGET)],
+                                    f"≤ {TARGET_LAT_MS} ms", "whole web, top face + see-through", _pb(TARGET)],
         }).set_index(""), width="stretch")
         st.caption("Today: human inspectors catch 70 to 85% of defects [S7, S8, S9]; FADERCO's own rate is not public. "
                    "Target: Dini et al. 2024 (Tampere + Procemex, ~11k training images) reached 97.15% recall and 0.09% "
