@@ -28,6 +28,16 @@ python vision/synth/make_testset.py --input <raw> --out data/synth_test --n 600 
 ```
 Rebuilds the training split (same `--train-seed 42` and `--split`), then uses only the **val** photos as canvases and defect donors, leaves the real test photos out, and makes ~45% defect-free images (fresh clean crops; up to 40% of them from the one clean sheet, which was in train and is flagged `(train)` in `manifest.csv`). New seed = new placements, sizes and lighting. Still synthetic and from the same photos.
 
+## Batch 1 + 2 (40 real photos)
+
+Batch 2 added 19 new photos (10 defective, 9 clean; labels in `real_labels/batch2/`). 10 whole photos are held out in `raw/test/` (p01 p06 p09 p12 b2_01 b2_05 b2_10 + 3 clean sheets) and never trained on.
+
+```bash
+python vision/synth/synth.py --input raw --out data/b12_train --n 2750 --seed 42 --size 640 --rot --classes hole tear fold --min-vis 15 --clean
+python vision/synth/make_testset.py --input raw --out data/b12_test --n 600 --seed 2026 --canvas-split heldout --severities medium large --min-vis 20
+```
+`--canvas-split heldout`: every canvas, donor and negative comes from `raw/test/` only. Test defects are medium/large and pass a stricter visibility filter (clearly visible, as the spec "visible defect" asks).
+
 ## Dashboard
 
 ```bash

@@ -48,22 +48,33 @@ def main():
     ap.add_argument("--neg-frac", type=float, default=0.45, help="share of defect-free images (to measure false rejects)")
     ap.add_argument("--train-sheet-frac", type=float, default=0.4, help="max share of negatives cut from the train clean sheet")
     ap.add_argument("--classes", nargs="+", default=["hole", "tear", "fold"])
-    ap.add_argument("--canvas-split", choices=["val", "train"], default="val",
-                    help="val = strict (unseen photos); train = same-paper test (new compositions of the training photos)")
+    ap.add_argument("--canvas-split", choices=["val", "train", "heldout"], default="val",
+                    help="val = strict (unseen photos); train = same-paper test (new compositions of the training photos); "
+                         "heldout = canvases, donors and negatives only from <input>/test (photos synth.py never trains on)")
+    ap.add_argument("--severities", nargs="+", default=list(S.SEVERITY), help="e.g. medium large = clearly visible defects only")
     ap.add_argument("--min-vis", type=float, default=12, help="drop invisible synthetic defects (same rule as synth.py)")
     args = ap.parse_args()
     assert args.seed != args.train_seed, "use a different seed from the training set"
     if args.canvas_split == "train":
         args.train_sheet_frac = 1.0  # all negatives from the training paper too
 
-    pools = rebuild_split(Path(args.input), args.size, args.train_seed, args.split)
-    # val (default): photos the model never trained on. train: same photos as training ("same paper")
-    # but NEW defects, placements, crops and lighting; no training image is reused.
-    held = [p for p in pools[args.canvas_split] if p.cls is not None] or pools[args.canvas_split]
-    train_good = [p for p in pools["train"] if p.cls is None]
-    print("train photos:", sorted(p.path.name for p in pools["train"]))
-    print(f"{args.canvas_split} photos (canvases + donors):", sorted(p.path.name for p in held))
-    print("real test photos (left out):", sorted(p.path.name for p in pools["test"]))
+    held_good = []
+    if args.canvas_split == "heldout":
+        # whole real photos kept out of training (synth.py puts <input>/test in the test split only, no flips)
+        tg, td = S.load_set(Path(args.input) / "test", args.size)
+        held = [p for v in td.values() for p in v if p.mask.any()]
+        held_good, train_good = tg, []
+        print("held-out photos (canvases + donors):", sorted(p.path.name for p in held))
+        print("held-out clean sheets (negatives):", sorted(p.path.name for p in held_good))
+    else:
+        pools = rebuild_split(Path(args.input), args.size, args.train_seed, args.split)
+        # val (default): photos the model never trained on. train: same photos as training ("same paper")
+        # but NEW defects, placements, crops and lighting; no training image is reused.
+        held = [p for p in pools[args.canvas_split] if p.cls is not None] or pools[args.canvas_split]
+        train_good = [p for p in pools["train"] if p.cls is None]
+        print("train photos:", sorted(p.path.name for p in pools["train"]))
+        print(f"{args.canvas_split} photos (canvases + donors):", sorted(p.path.name for p in held))
+        print("real test photos (left out):", sorted(p.path.name for p in pools["test"]))
 
     rng = np.random.default_rng(args.seed)
     out = Path(args.out)
@@ -77,18 +88,27 @@ def main():
                 return c
         return None
 
-    # 1. the 4 val photos themselves, 8 orientations, new lighting
-    for p in held:
+    # 1. the held real photos themselves, 8 orientations, new lighting
+    for p in held + held_good:
         for k, f in ORI.items():
             img, m = np.ascontiguousarray(f(p.img)), np.ascontiguousarray(f(p.mask))
-            W.save("test", S.photometric(img, rng), m, method="real_val_photo", source=p.path.name,
-                   cls=p.cls, severity="", transform=k)
+            W.save("test", S.photometric(img, rng), m, method=f"real_{args.canvas_split}_photo", source=p.path.name,
+                   cls=p.cls or "good", severity="", transform=k)
 
     classes = [c for c in args.classes if c in S.CLASSES and c != "shape"]
     n_left = max(0, args.n - W.count)
     for i in range(n_left):
         neg = rng.random() < args.neg_frac
-        if neg:
+        if neg and args.canvas_split == "heldout":
+            if held_good and rng.random() < 0.5:  # a whole held-out clean sheet
+                base, method = held_good[rng.integers(len(held_good))], "full_sheet"
+            else:  # defect-free crop of any held-out photo
+                base, method = crop_from(held_good + held), "clean_crop"
+            if base is None:
+                continue
+            img, mask = base.img.copy(), base.mask.copy()
+            src_split, cls_tag, sev = "heldout", "good", ""
+        elif neg:
             from_train = bool(train_good) and rng.random() < args.train_sheet_frac
             if from_train and rng.random() < 0.5:  # the whole clean sheet (only full-sheet negative we have)
                 base = train_good[rng.integers(len(train_good))]
@@ -101,22 +121,26 @@ def main():
             img, mask = base.img.copy(), base.mask.copy()
             src_split, cls_tag, sev = ("train" if from_train else "val"), "good", ""
         else:
-            if rng.random() < 0.5:
-                base = held[rng.integers(len(held))]  # val photo: its real defects stay labelled
-                img, sheet, mask, method = base.img.copy(), base.sheet.copy(), base.mask.copy(), "on_val_photo"
+            u = rng.random()
+            if held_good and u < 0.35:  # a whole held-out clean sheet gets synthetic defects
+                base = held_good[rng.integers(len(held_good))]
+                img, sheet, mask, method = base.img.copy(), base.sheet.copy(), base.mask.copy(), "on_clean_sheet"
+            elif u < 0.65 if held_good else u < 0.5:
+                base = held[rng.integers(len(held))]  # held photo: its real defects stay labelled
+                img, sheet, mask, method = base.img.copy(), base.sheet.copy(), base.mask.copy(), "on_" + args.canvas_split + "_photo"
             else:
-                base = crop_from(held)
+                base = crop_from(held_good + held)
                 if base is None:
                     continue
                 img, sheet, mask, method = base.img.copy(), base.sheet.copy(), base.mask.copy(), "on_clean_crop"
-            src_split = "val"
+            src_split = "heldout" if args.canvas_split == "heldout" else "val"
             want, added = (2 if rng.random() < 0.2 else 1), 0
             for _ in range(want * 4):  # retry until the defect is visible (same rule as training)
                 if added >= want:
                     break
                 before = img.copy()
                 c = classes[rng.integers(len(classes))]
-                sev = list(S.SEVERITY)[rng.integers(3)]
+                sev = args.severities[rng.integers(len(args.severities))]
                 if c == "fold" and sev == "small":  # invisible on embossed paper
                     sev = "medium"
                 size = rng.uniform(*S.SEVERITY[sev]) * S.short_side(sheet)
