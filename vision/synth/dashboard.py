@@ -147,6 +147,15 @@ with tab1:
 
 # ================================================================ TAB 2
 with tab2:
+    demo_vid = Path(__file__).parent / "media" / "scroll_demo.mp4"
+    if demo_vid.exists():
+        v1, v2 = st.columns([3, 2])
+        v1.video(str(demo_vid), loop=True, autoplay=True, muted=True)
+        v2.markdown("**The line in action** (simulation)\n\n"
+                    "The web scrolls under the line-scan camera. Each defect gets a box and a score, "
+                    "and its roll lane (red column) goes into the reject queue. After the log saw, only that roll is ejected, "
+                    "not the whole log.\n\nSynthetic tissue, demo scale, not FADERCO data.")
+        st.divider()
     st.caption("Defaults: roi_model.xlsx Expected column + assumptions. Ask the coach for the real line speed.")
     l1, l2, l3 = st.columns(3)
     with l1:
