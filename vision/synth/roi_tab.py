@@ -18,7 +18,9 @@ import roi_calc as rc  # noqa: E402
 # One accent (dataviz reference palette, slot 1) + the reserved "critical" status red. Text stays in text colours.
 ACCENT, CRIT, MUTED = "#257de0", "#d03b3b", "#8c8c8c"
 OFFICIAL_FX = (138.0255, 150.0683)  # Bank of Algeria, 3 Dec 2026 (imad's "FADERCO data and sources" sheet)
-CAP = 36  # months shown on the payback chart
+CAP = 48  # months shown on the charts
+# SolVision v2 batch test, 4 Dec 2026 (1,200 photos): TP 691, FN 51, FP 20, TN 438. Per photo, not per roll.
+V2_TEST = (691 / 742, 20 / 458)
 
 CSS = """
 <style>
@@ -66,11 +68,13 @@ def render(y, sc, thr, scores_src):
         base = st.selectbox("Start from scenario", list(rc.SCEN), index=1,
                             help="Inputs you don't touch come from this column of roi_model.xlsx.")
         x = dict(inputs[base])
-        kpi_src = st.radio("Recall and false rejects from", ["Literature (editable)", "Model (tab 3)"], horizontal=True,
-                           help="Literature = workbook values [S1, S2]; move the sliders to try others. Model = the threshold set in tab 3, on " + scores_src + ".")
+        kpi_src = st.radio("Recall and false rejects from", ["SolVision v2 test", "Literature", "Model (tab 3)"], horizontal=True,
+                           help="SolVision v2 test = batch test of 4 Dec 2026, 1,200 photos: 691/742 defects caught, 20/458 good "
+                                "photos rejected, 34 ms avg / 44 ms p95 on CPU (OpenVINO). Literature = workbook [S1, S2]. "
+                                "Model = the threshold set in tab 3, on " + scores_src + ". Sliders stay editable except for tab 3.")
         pred = sc >= thr
         t3 = (float((pred & (y == 1)).sum() / max((y == 1).sum(), 1)), float((pred & (y == 0)).sum() / max((y == 0).sum(), 1)))
-        r0, f0 = t3 if kpi_src == "Model (tab 3)" else (x["r_ai"], x["fpr_ai"])
+        r0, f0 = {"Model (tab 3)": t3, "SolVision v2 test": V2_TEST}.get(kpi_src, (x["r_ai"], x["fpr_ai"]))
         dis = kpi_src == "Model (tab 3)"
         rec = st.slider("AI recall (%)", 50.0, 100.0, round(r0 * 100 * 20) / 20, 0.05, disabled=dis,
                         key=f"rec_{kpi_src}_{base}_{r0:.4f}", help=f"[{meta['r_ai']['tag']}] {meta['r_ai']['note']}") / 100
@@ -118,6 +122,8 @@ def render(y, sc, thr, scores_src):
     f_max = n0 / (n0 - n1) * 0.01 if n0 > 0 and n0 > n1 else 0.0  # highest false-reject rate that still pays back
     pays = np.array([n0 > 0])
     f_max_txt = f"{f_max:.2%}"
+    capex_1 = tot["total"] * x["capex_mult"]
+    f_12 = (n0 - capex_1) / (n0 - n1) * 0.01 if n0 > capex_1 and n0 > n1 else 0.0  # false-reject rate for a 12-month payback
 
     # ================================================================ results (right)
     with right:
@@ -143,15 +149,21 @@ def render(y, sc, thr, scores_src):
         elif never:
             verdict = (f"Never pays back: false rejects cost {M(-o['C'])} a year. "
                        f"Bring the false-reject rate under {f_max_txt}.")
+        elif o["payback_m"] > 12 and f_12 > 0 and fpr > f_12:
+            verdict = (f"Pays back in {o['payback_m']:.1f} months. False rejects are the problem: at {fpr:.2%} they cost "
+                       f"{M(n0 - o['net'])} a year in scrap and re-checks. Bring them under {f_12:.1%} and it pays back within a year.")
         else:
             verdict = (f"Pays back in {o['payback_m']:.1f} months, as long as false rejects stay under {f_max_txt} "
                        f"(today {fpr:.2%}). Escaped defects fall from {o['ppm_today']:,.0f} to {o['ppm_ai']:,.0f} ppm.")
         st.markdown(f'<p class="roi-verdict">{verdict}</p>', unsafe_allow_html=True)
+        if kpi_src == "SolVision v2 test":
+            st.caption("Recall and false rejects measured per photo on the 4 Dec batch test (1,200 photos). Part of that set may "
+                       "come from training photos, so treat it as optimistic until the untouched test set is run.")
 
         c1, c2 = st.columns(2)
         with c1:
             st.markdown("**Cumulative cash** (M DA)")
-            m, cum = rc.monthly_cumulative(o["capex"] * n_lines, o["net"] * n_lines)
+            m, cum = rc.monthly_cumulative(o["capex"] * n_lines, o["net"] * n_lines, CAP)
             cd = pd.DataFrame({"month": m, "M DA": cum / 1e6})
             line = alt.Chart(cd).mark_line(color=ACCENT, strokeWidth=2).encode(
                 x=alt.X("month:Q", title="months after install", scale=alt.Scale(domain=[0, CAP], nice=False)),
