@@ -1,7 +1,8 @@
 """ROI tab of the Smart QC dashboard. Same formulas as roi/roi_model.xlsx (via roi/roi_calc.py).
 
-5 sliders -> 3 numbers (payback, net savings/yr, 3-year net) -> 4 views (cash flow, scenarios, payback vs threshold, break-even).
-Every other input is editable in the "All assumptions" expander, with its tag and source from the workbook.
+Left: the inputs (5 sliders, lines, where recall comes from, every other assumption folded away).
+Right: payback (the one hero number), 4 tiles, one verdict sentence, 2 charts.
+Below: details folded away (scenarios, money breakdown, payback vs model threshold, sources).
 """
 import sys
 from pathlib import Path
@@ -14,9 +15,25 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "roi"))
 import roi_calc as rc  # noqa: E402
 
-BLUE, GREY, RED, GREEN = "#2563eb", "#9ca3af", "#dc2626", "#16a34a"
-SCEN_COL = {"Pessimistic": RED, "Expected": GREY, "Optimistic": GREEN, "Your settings": BLUE}
+# One accent (dataviz reference palette, slot 1) + the reserved "critical" status red. Text stays in text colours.
+ACCENT, CRIT, MUTED = "#257de0", "#d03b3b", "#8c8c8c"
 OFFICIAL_FX = (138.0255, 150.0683)  # Bank of Algeria, 3 Dec 2026 (imad's "FADERCO data and sources" sheet)
+CAP = 36  # months shown on the payback chart
+
+CSS = """
+<style>
+.roi-hero {border:1px solid rgba(128,128,128,.28); border-radius:10px; padding:18px 22px; height:100%;}
+.roi-hero .lab {font-size:.9rem; opacity:.72; margin:0;}
+.roi-hero .val {font-size:3.4rem; font-weight:650; line-height:1.05; margin:.15rem 0 .1rem 0;}
+.roi-hero .sub {font-size:.85rem; opacity:.72; margin:0;}
+.roi-tile {border:1px solid rgba(128,128,128,.28); border-radius:10px; padding:12px 16px; margin-bottom:10px;}
+.roi-tile .lab {font-size:.82rem; opacity:.72; margin:0;}
+.roi-tile .val {font-size:1.6rem; font-weight:600; line-height:1.15; margin:.1rem 0 0 0;}
+.roi-tile .sub {font-size:.75rem; opacity:.65; margin:0;}
+.roi-bad {border-left:4px solid #d03b3b;}
+.roi-verdict {font-size:1.05rem; margin:.4rem 0 .2rem 0;}
+</style>
+"""
 
 
 @st.cache_data
@@ -33,191 +50,204 @@ def pb_txt(m):
     return "never" if not np.isfinite(m) else f"{m:,.1f} months"
 
 
+def tile(label, value, sub="", bad=False):
+    return (f'<div class="roi-tile{" roi-bad" if bad else ""}"><p class="lab">{label}</p>'
+            f'<p class="val">{value}</p><p class="sub">{sub}</p></div>')
+
+
 def render(y, sc, thr, scores_src):
     inputs, meta, bom0, sources = _wb()
-    st.caption("Per converting line, per year. Defaults = roi/roi_model.xlsx (PR 9), every number tagged "
-               "[SOURCE Sx] / [ASSUMPTION] / [ESTIMATE]. Camera on the sheet web at the rewinder, one log = one decision, "
-               "only the defect's roll lane is ejected.")
+    st.markdown(CSS, unsafe_allow_html=True)
+    left, right = st.columns([1, 2.4], gap="large")
 
-    # ---------------------------------------------------------------- controls
-    c0, c1, c2 = st.columns([1, 1, 2])
-    base = c0.selectbox("Start from scenario", list(rc.SCEN), index=1,
-                        help="All inputs you don't touch come from this column of the workbook.")
-    n_lines = c1.slider("Lines equipped", 1, 10, 1, help="Pilot = 1 line. FADERCO has 65+ production lines group-wide [S15].")
-    kpi_src = c2.radio("Recall and false rejects from", ["Workbook (literature)", "Model threshold (tab 3)", "Manual"],
-                       horizontal=True, help="Tab 3 = the threshold you set there, on " + scores_src + ".")
-    x = dict(inputs[base])
+    # ================================================================ inputs (left)
+    with left:
+        st.markdown("**Inputs**")
+        base = st.selectbox("Start from scenario", list(rc.SCEN), index=1,
+                            help="Inputs you don't touch come from this column of roi_model.xlsx.")
+        x = dict(inputs[base])
+        kpi_src = st.radio("Recall and false rejects from", ["Literature (editable)", "Model (tab 3)"], horizontal=True,
+                           help="Literature = workbook values [S1, S2]; move the sliders to try others. Model = the threshold set in tab 3, on " + scores_src + ".")
+        pred = sc >= thr
+        t3 = (float((pred & (y == 1)).sum() / max((y == 1).sum(), 1)), float((pred & (y == 0)).sum() / max((y == 0).sum(), 1)))
+        r0, f0 = t3 if kpi_src == "Model (tab 3)" else (x["r_ai"], x["fpr_ai"])
+        dis = kpi_src == "Model (tab 3)"
+        rec = st.slider("AI recall (%)", 50.0, 100.0, round(r0 * 100 * 20) / 20, 0.05, disabled=dis,
+                        key=f"rec_{kpi_src}_{base}_{r0:.4f}", help=f"[{meta['r_ai']['tag']}] {meta['r_ai']['note']}") / 100
+        fpr = st.slider("False-reject rate (%)", 0.0, 5.0, round(f0 * 100, 2), 0.01, disabled=dis,
+                        key=f"fpr_{kpi_src}_{base}_{f0:.5f}", help=f"[{meta['fpr_ai']['tag']}] {meta['fpr_ai']['note']}") / 100
+        x["logs_min"] = st.slider("Line speed (logs/min)", 5, 40, int(x["logs_min"]),
+                                  help=f"[{meta['logs_min']['tag']}] {meta['logs_min']['note']}")
+        x["p_def"] = st.slider("Logs with a defect (%)", 0.05, 2.0, round(x["p_def"] * 100, 2), 0.05,
+                               help=f"[{meta['p_def']['tag']}] {meta['p_def']['note']}") / 100
+        avg_c = (1 - x["export_share"]) * x["cost_dom"] + x["export_share"] * x["cost_exp"]
+        cost_c = st.slider("Cost of one complaint (DA)", 1_000, 300_000, int(round(avg_c, -2)), 500,
+                           help=f"[ASSUMPTION] {1 - x['export_share']:.0%} domestic at {x['cost_dom']:,.0f} DA + "
+                                f"{x['export_share']:.0%} export claims at {x['cost_exp']:,.0f} DA.")
+        n_lines = st.slider("Lines equipped", 1, 10, 1, help="Pilot = 1 line. FADERCO runs 65+ production lines [S15].")
 
-    # tab 3 KPIs at its threshold
-    pred = sc >= thr
-    t3_rec = float((pred & (y == 1)).sum() / max((y == 1).sum(), 1))
-    t3_fpr = float((pred & (y == 0)).sum() / max((y == 0).sum(), 1))
-
-    s = st.columns(5)
-    x["logs_min"] = s[0].slider("Line speed (logs/min)", 5, 40, int(x["logs_min"]),
-                                help=f"[{meta['logs_min']['tag']}] {meta['logs_min']['note']}")
-    x["p_def"] = s[1].slider("Logs with a defect (%)", 0.05, 2.0, round(x["p_def"] * 100, 2), 0.05,
-                             help=f"[{meta['p_def']['tag']}] {meta['p_def']['note']}") / 100
-    avg_c = (1 - x["export_share"]) * x["cost_dom"] + x["export_share"] * x["cost_exp"]
-    cost_c = s[2].slider("Avg cost of one complaint (DA)", 1_000, 300_000, int(round(avg_c, -2)), 500,
-                         help=f"[ASSUMPTION] Default = {1 - x['export_share']:.0%} domestic × {x['cost_dom']:,.0f} DA + "
-                              f"{x['export_share']:.0%} export claims × {x['cost_exp']:,.0f} DA. Ask the coach.")
-    if kpi_src == "Model threshold (tab 3)":
-        r0, f0, dis = t3_rec, t3_fpr, True
-    else:
-        r0, f0, dis = x["r_ai"], x["fpr_ai"], kpi_src != "Manual"
-    rec = s[3].slider("AI recall (%)", 50.0, 100.0, round(r0 * 100, 1), 0.1, disabled=dis, key=f"rec_{kpi_src}_{base}_{r0:.4f}",
-                      help=f"[{meta['r_ai']['tag']}] {meta['r_ai']['note']}") / 100
-    fpr = s[4].slider("False-reject rate (%)", 0.0, 5.0, round(f0 * 100, 2), 0.01, disabled=dis, key=f"fpr_{kpi_src}_{base}_{f0:.5f}",
-                      help=f"[{meta['fpr_ai']['tag']}] {meta['fpr_ai']['note']}") / 100
-
-    # ---------------------------------------------------------------- all other assumptions + BOM
-    with st.expander("All assumptions and the BOM (edit any value)"):
-        fx_off = st.checkbox(f"Use the official rate of 3 Dec 2026: {OFFICIAL_FX[0]:.2f} DA/$, {OFFICIAL_FX[1]:.2f} DA/€ "
-                             "[SOURCE: Bank of Algeria, via the 'FADERCO data and sources' sheet] instead of the team's 135 DA/$")
-        skip = {"logs_min", "p_def", "r_ai", "fpr_ai", "fx_usd", "fx_eur", "n_lines", "faderco_t"}
-        rows = [dict(key=k, Input=meta[k]["label"], Value=v, Unit=meta[k]["unit"], Tag=meta[k]["tag"], Note=meta[k]["note"])
-                for k, v in x.items() if k not in skip]
-        df = st.data_editor(pd.DataFrame(rows).set_index("key"), disabled=["Input", "Unit", "Tag", "Note"],
-                            width="stretch", key=f"inp_{base}")
-        for k, v in df["Value"].items():
-            x[k] = float(v)
-        st.markdown("**Bill of materials, one station** (qty × unit price × FX × landed factor; labour rows are engineer-days)")
-        bdf = pd.DataFrame(bom0)[["item", "spec", "qty", "unit_price", "currency", "imported", "tag"]]
-        bdf.loc[bdf["currency"] == "DA", "unit_price"] = None
-        bdf = st.data_editor(bdf, disabled=["item", "spec", "currency", "tag"], width="stretch", key="bom",
-                             column_config={"unit_price": st.column_config.NumberColumn("unit price ($)"),
-                                            "qty": st.column_config.NumberColumn("qty (days for labour)"),
-                                            "imported": st.column_config.CheckboxColumn("imported")})
-        st.caption("Tip: if the line already has a log-reject gate [S5], set 'Reject actuator' qty to 0.")
+        with st.expander("More assumptions and the BOM"):
+            fx_off = st.checkbox(f"Official FX 3 Dec 2026 ({OFFICIAL_FX[0]:.2f} DA/$) instead of 135 DA/$",
+                                 help="Bank of Algeria daily rate.")
+            skip = {"logs_min", "p_def", "r_ai", "fpr_ai", "fx_usd", "fx_eur", "n_lines", "faderco_t"}
+            rows = [dict(key=k, Input=meta[k]["label"], Value=v, Tag=meta[k]["tag"])
+                    for k, v in x.items() if k not in skip]
+            df = st.data_editor(pd.DataFrame(rows).set_index("key"), disabled=["Input", "Tag"], key=f"inp_{base}",
+                                hide_index=True, width="stretch")
+            for k, v in zip([r["key"] for r in rows], df["Value"]):
+                x[k] = float(v)
+            bdf = pd.DataFrame(bom0)[["item", "qty", "unit_price", "currency"]]
+            bdf.loc[bdf["currency"] == "DA", "unit_price"] = None
+            bdf = st.data_editor(bdf, disabled=["item", "currency"], key="bom", hide_index=True, width="stretch",
+                                 column_config={"unit_price": st.column_config.NumberColumn("$ each"),
+                                                "qty": st.column_config.NumberColumn("qty / days")})
+            st.caption("Line already has a log-reject gate [S5]? Set 'Reject actuator' to 0.")
     if fx_off:
         x["fx_usd"], x["fx_eur"] = OFFICIAL_FX
-    bom = [dict(b, qty=float(q or 0), unit_price=(float(u) if u is not None and not pd.isna(u) else None), imported=int(bool(i)))
-           for b, q, u, i in zip(bom0, bdf["qty"], bdf["unit_price"], bdf["imported"])]
+    bom = [dict(b, qty=float(q or 0), unit_price=(float(u) if u is not None and not pd.isna(u) else None))
+           for b, q, u in zip(bom0, bdf["qty"], bdf["unit_price"])]
     tot = rc.bom_totals(bom, x)
-
     o = rc.compute(x, tot["total"], tot["hw"], r_ai=rec, fpr_ai=fpr, cost_compl=cost_c)
-    o = {k: (float(v) if np.ndim(v) == 0 and not isinstance(v, str) else v) for k, v in o.items()}
+    o = {k: (float(v) if v is not None and np.ndim(v) == 0 else v) for k, v in o.items()}
 
-    # reference: workbook scenarios, untouched
-    ref = {}
-    for sname in rc.SCEN:
-        xs = inputs[sname]
-        ts = rc.bom_totals(bom0, inputs["Expected"])
-        ref[sname] = rc.compute(xs, ts["total"], ts["hw"])
+    # payback across false-reject rates (the trap chart), same other inputs
+    f_grid = np.round(np.linspace(0, 0.06, 241), 5)
+    og = rc.compute(x, tot["total"], tot["hw"], r_ai=rec, fpr_ai=f_grid, cost_compl=cost_c)
+    # net savings fall linearly with the false-reject rate: solve net = 0 for the limit
+    n0, n1 = (float(rc.compute(x, tot["total"], tot["hw"], r_ai=rec, fpr_ai=f, cost_compl=cost_c)["net"]) for f in (0.0, 0.01))
+    f_max = n0 / (n0 - n1) * 0.01 if n0 > 0 and n0 > n1 else 0.0  # highest false-reject rate that still pays back
+    pays = np.array([n0 > 0])
+    f_max_txt = f"{f_max:.2%}"
 
-    # ---------------------------------------------------------------- 3 numbers
-    st.markdown("---")
-    exp = ref["Expected"]
-    k = st.columns(3)
-    dpb = o["payback_m"] - float(exp["payback_m"]) if np.isfinite(o["payback_m"]) else 0.0
-    dnet = (o["net"] - float(exp["net"])) * n_lines / 1e6
-    k[0].metric("Payback", pb_txt(o["payback_m"]),
-                f"{dpb:+.1f} months vs workbook Expected" if abs(dpb) >= 0.05 else None, delta_color="inverse")
-    k[1].metric(f"Net savings per year ({n_lines} line{'s' * (n_lines > 1)})", M(o["net"] * n_lines),
-                f"{dnet:+.1f} M DA vs workbook Expected" if abs(dnet) >= 0.05 else None)
-    k[2].metric("Net after 3 years (cash, after CAPEX)", M(o["net3"] * n_lines),
-                f"CAPEX {M(o['capex'] * n_lines)}", delta_color="off")
-
-    # break-even statement
-    be = o["be_compl_strict"]
-    base_c = o["compl_base"]
-    if o["net"] <= 0:
-        st.error(f"This setting never pays back: false rejects cost {M(-o['C'])}/yr and OPEX {M(o['opex'])}/yr "
-                 f"against {M(o['A'] + o['B'] + o['D'])}/yr of savings. Lower the false-reject rate or eject only the roll lane.")
-    else:
-        msg = (f"**Break-even:** pays back in 12 months even if only **{be:,.0f} complaints a year** are avoided "
-               f"(complaints only, zero waste savings, false-reject cost paid). ")
-        if be > base_c:
-            msg += (f"⚠ But one line only gets ~{base_c:,.0f} complaints a year [Essity 2.6/kt, S3], so complaints alone can't do it. "
-                    f"The drift-waste saving ({M(o['B'])}/yr) carries the rest: drift alone would need "
-                    f"{o['be_drift']:,.0f} caught drifts a year (we assume {x['drift_events']:.0f}). Ask the coach for both numbers.")
-        else:
-            msg += f"That is {be / base_c:.0%} of the ~{base_c:,.0f} complaints one line gets a year [Essity 2.6/kt, S3]."
-        st.info(msg)
-
-    # ---------------------------------------------------------------- charts row 1
-    a, b = st.columns(2)
-    with a:
-        st.markdown("**Cumulative cash, 3 years** (DA, all lines)")
-        cf = []
-        for name, oo in [("Your settings", o)] + list(ref.items()):
-            m, cum = rc.monthly_cumulative(float(oo["capex"]) * n_lines, float(oo["net"]) * n_lines)
-            cf += [dict(month=int(i), cash=float(v) / 1e6, case=name) for i, v in zip(m, cum)]
-        cfd = pd.DataFrame(cf)
-        lo_y = max(cfd["cash"].min(), -2 * o["capex"] * n_lines / 1e6 - 1)
-        hi_y = max(abs(o["net3"]) * n_lines / 1e6 * 1.6, o["capex"] * n_lines / 1e6, 1)
-        line = alt.Chart(cfd).mark_line(strokeWidth=2.5, clip=True).encode(
-            x=alt.X("month:Q", title="month"),
-            y=alt.Y("cash:Q", title="M DA", scale=alt.Scale(domain=[lo_y, hi_y])),
-            color=alt.Color("case:N", scale=alt.Scale(domain=list(SCEN_COL), range=list(SCEN_COL.values())), legend=alt.Legend(orient="bottom")),
-            strokeDash=alt.condition(alt.datum.case == "Your settings", alt.value([1, 0]), alt.value([5, 4])),
-            tooltip=["case", "month", alt.Tooltip("cash:Q", format=",.2f", title="M DA")])
-        zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="#111", strokeWidth=1).encode(y="y:Q")
-        st.altair_chart(line + zero, width="stretch")
-        st.caption("Solid = your settings; dashed = workbook scenarios (optimistic runs off the top). Crossing 0 = payback month.")
-    with b:
-        st.markdown("**Where the money comes from** (your settings, DA/yr, all lines)")
-        parts = pd.DataFrame({
-            "item": ["A. Complaints avoided", "B. Drift waste cut", "C. False rejects", "D. Labour", "OPEX", "= Net"],
-            "DA": [o["A"], o["B"], o["C"], o["D"], -o["opex"], o["net"]]})
-        parts["M DA"] = parts["DA"] * n_lines / 1e6
-        parts = parts[(parts["DA"] != 0) | (parts["item"] == "= Net")]
-        bar = alt.Chart(parts).mark_bar().encode(
-            y=alt.Y("item:N", sort=None, title=None, axis=alt.Axis(labelLimit=220)),
-            x=alt.X("M DA:Q", title="M DA per year"),
-            color=alt.condition(alt.datum["M DA"] >= 0, alt.value(BLUE), alt.value(RED)),
-            tooltip=["item", alt.Tooltip("M DA:Q", format=",.2f")])
-        st.altair_chart(bar, width="stretch")
-        st.caption(f"Escaped defects: {o['ppm_today']:,.0f} ppm today → {o['ppm_ai']:,.0f} ppm with AI. "
-                   f"False rejects: {o['fp']:,.0f} logs/yr, {x['fp_recheck']:.0%} put back after the operator's re-check.")
-
-    # ---------------------------------------------------------------- scenarios table
-    st.markdown("**Scenarios** (per line; workbook columns vs your settings)")
-    tab = []
-    for name, oo in list(ref.items()) + [("Your settings", o)]:
-        tab.append({"Case": name, "Recall": f"{float(oo['r_ai']):.1%}", "False rejects": f"{float(oo['fpr']):.2%}",
-                    "CAPEX": M(float(oo["capex"])), "Net savings/yr": M(float(oo["net"])),
-                    "Payback": pb_txt(float(oo["payback_m"])), "3-year net": M(float(oo["net3"])), "NPV 5 yr": M(float(oo["npv"]))})
-    st.dataframe(pd.DataFrame(tab).set_index("Case"), width="stretch")
-    st.caption("Pessimistic = whole-log rejection (24 rolls per detection) + 1% false rejects: it never pays back. "
-               "That is the trap our design (eject only the roll lane) avoids.")
-
-    # ---------------------------------------------------------------- payback vs threshold
-    st.markdown(f"**Payback vs detection threshold** (on {scores_src}, your other settings)")
-    ts = np.unique(np.quantile(sc, np.linspace(0, 1, 300)))
-    P = (sc[None, :] >= ts[:, None])
-    r_arr = (P & (y == 1)).sum(1) / max((y == 1).sum(), 1)
-    f_arr = (P & (y == 0)).sum(1) / max((y == 0).sum(), 1)
-    oo = rc.compute(x, tot["total"], tot["hw"], r_ai=r_arr, fpr_ai=f_arr, cost_compl=cost_c)
-    pb = np.asarray(oo["payback_m"], float)
-    best = int(np.argmax(oo["net"]))
-    cap = 36
-    td = pd.DataFrame({"threshold": ts, "payback (months)": np.minimum(pb, cap), "recall %": r_arr * 100,
-                       "false rejects %": f_arr * 100, "net M DA/yr": np.asarray(oo["net"]) / 1e6})
-    ok = np.where(pb < cap)[0]
-    if len(ok):  # zoom on the thresholds that pay back within the cap
-        span = ts[ok[-1]] - ts[ok[0]] or (ts[-1] - ts[0]) / 10
-        dom = [max(ts[0], ts[ok[0]] - span), min(ts[-1], ts[ok[-1]] + span)]
-        td = td[(td["threshold"] >= dom[0]) & (td["threshold"] <= dom[1])]
-    basech = alt.Chart(td).encode(x=alt.X("threshold:Q", title="threshold (score ≥ threshold → reject)", scale=alt.Scale(zero=False)))
-    pbl = basech.mark_line(color=BLUE, strokeWidth=2.5).encode(
-        y=alt.Y("payback (months):Q", scale=alt.Scale(domain=[0, cap]), title=f"payback, months (capped at {cap})"),
-        tooltip=[alt.Tooltip("threshold:Q", format=".3f"), alt.Tooltip("payback (months):Q", format=".1f"),
-                 alt.Tooltip("recall %:Q", format=".1f"), alt.Tooltip("false rejects %:Q", format=".2f"),
-                 alt.Tooltip("net M DA/yr:Q", format=".2f")])
-    rules = alt.Chart(pd.DataFrame({"t": [thr, ts[best]], "what": ["tab 3 threshold", "best threshold"]})).mark_rule(strokeDash=[4, 3]).encode(
-        x="t:Q", color=alt.Color("what:N", scale=alt.Scale(domain=["tab 3 threshold", "best threshold"], range=["#111", GREEN]), legend=alt.Legend(orient="bottom", title=None)))
-    left, right = st.columns([3, 1])
-    left.altair_chart(pbl + rules, width="stretch")
+    # ================================================================ results (right)
     with right:
-        st.metric("Best threshold", f"{ts[best]:.3f}", f"payback {pb_txt(pb[best])}", delta_color="off")
-        st.metric("At that threshold", f"recall {r_arr[best]:.1%}", f"false rejects {f_arr[best]:.2%}", delta_color="off")
-        st.caption("Too low: false rejects eat the savings. Too high: defects escape. "
-                   "The sweet spot is where the curve is lowest. Move the slider in tab 3 to try it.")
-    if "stand-in" in scores_src:
-        st.warning("Threshold curve uses stand-in scores (not a real model). Upload the model's scores.csv in tab 3 for the real curve.")
+        never = not np.isfinite(o["payback_m"])
+        h, t = st.columns([1.15, 1])
+        hero_val = "Never" if never else f"{o['payback_m']:.1f} months"
+        with h:
+            st.markdown(
+                f'<div class="roi-hero"><p class="lab">Payback</p>'
+                f'<p class="val">{hero_val}</p>'
+                f'<p class="sub">CAPEX {M(o["capex"] * n_lines)} for {n_lines} line{"s" * (n_lines > 1)}, '
+                f'recovered from net savings</p></div>', unsafe_allow_html=True)
+        with t:
+            a, b = st.columns(2)
+            a.markdown(tile("Net savings per year", M(o["net"] * n_lines), "after OPEX", bad=o["net"] <= 0), unsafe_allow_html=True)
+            b.markdown(tile("Net after 3 years", M(o["net3"] * n_lines), "cash, after CAPEX", bad=o["net3"] <= 0), unsafe_allow_html=True)
+            a.markdown(tile("Recall", f"{rec:.1%}", "defects caught"), unsafe_allow_html=True)
+            b.markdown(tile("False-reject rate", f"{fpr:.2%}", f"limit {f_max_txt}", bad=fpr >= f_max), unsafe_allow_html=True)
 
-    with st.expander("Sources (from roi_model.xlsx)"):
+        if never and not pays.any():
+            verdict = (f"Never pays back, even with zero false rejects: savings of {M(o['A'] + o['B'] + o['D'])} a year "
+                       f"do not cover OPEX and the {x['rej_rolls']:.0f} rolls thrown away per detection.")
+        elif never:
+            verdict = (f"Never pays back: false rejects cost {M(-o['C'])} a year. "
+                       f"Bring the false-reject rate under {f_max_txt}.")
+        else:
+            verdict = (f"Pays back in {o['payback_m']:.1f} months, as long as false rejects stay under {f_max_txt} "
+                       f"(today {fpr:.2%}). Escaped defects fall from {o['ppm_today']:,.0f} to {o['ppm_ai']:,.0f} ppm.")
+        st.markdown(f'<p class="roi-verdict">{verdict}</p>', unsafe_allow_html=True)
+
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("**Cumulative cash** (M DA)")
+            m, cum = rc.monthly_cumulative(o["capex"] * n_lines, o["net"] * n_lines)
+            cd = pd.DataFrame({"month": m, "M DA": cum / 1e6})
+            line = alt.Chart(cd).mark_line(color=ACCENT, strokeWidth=2).encode(
+                x=alt.X("month:Q", title="months after install", scale=alt.Scale(domain=[0, CAP], nice=False)),
+                y=alt.Y("M DA:Q", title=None),
+                tooltip=[alt.Tooltip("month:Q"), alt.Tooltip("M DA:Q", format=",.2f")])
+            hover = alt.selection_point(fields=["month"], nearest=True, on="pointerover", empty=False)
+            pts = alt.Chart(cd).mark_point(size=80, filled=True, color=ACCENT).encode(
+                x="month:Q", y="M DA:Q", opacity=alt.condition(hover, alt.value(1), alt.value(0)),
+                tooltip=[alt.Tooltip("month:Q"), alt.Tooltip("M DA:Q", format=",.2f")]).add_params(hover)
+            zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=MUTED, strokeWidth=1).encode(y="y:Q")
+            layers = [zero, line, pts]
+            if not never and o["payback_m"] <= CAP:
+                pb = pd.DataFrame({"month": [o["payback_m"]], "M DA": [0.0], "t": [f"payback {o['payback_m']:.1f} mo"]})
+                layers += [alt.Chart(pb).mark_point(size=110, filled=True, color=ACCENT, stroke="white", strokeWidth=2).encode(x="month:Q", y="M DA:Q"),
+                           alt.Chart(pb).mark_text(align="left", dx=10, dy=16, fontSize=13, color=MUTED).encode(x="month:Q", y="M DA:Q", text="t:N")]
+            st.altair_chart(alt.layer(*layers).properties(height=280), width="stretch")
+        with c2:
+            st.markdown("**Payback vs false-reject rate** (the trap)")
+            pd_ = pd.DataFrame({"false rejects %": f_grid * 100, "payback": np.asarray(og["payback_m"], float)})
+            pd_ = pd_[np.isfinite(pd_["payback"]) & (pd_["payback"] <= CAP * 3)]
+            xmax = max(6.0, min(f_max * 100 + 1.0, 10.0))
+            band = alt.Chart(pd.DataFrame({"a": [f_max * 100], "b": [xmax]})).mark_rect(color=CRIT, opacity=0.10, clip=True).encode(
+                x=alt.X("a:Q", scale=alt.Scale(domain=[0, xmax], nice=False)), x2="b:Q")
+            band_t = alt.Chart(pd.DataFrame({"a": [xmax], "y": [CAP * 0.95], "t": ["never pays back →"]})).mark_text(
+                align="right", dx=-4, fontSize=12, color=CRIT).encode(x="a:Q", y="y:Q", text="t:N")
+            pl = alt.Chart(pd_).mark_line(color=ACCENT, strokeWidth=2, clip=True).encode(
+                x=alt.X("false rejects %:Q", title="false-reject rate (%)", scale=alt.Scale(domain=[0, xmax], nice=False)),
+                y=alt.Y("payback:Q", title="payback (months)", scale=alt.Scale(domain=[0, CAP], nice=False)),
+                tooltip=[alt.Tooltip("false rejects %:Q", format=".2f"), alt.Tooltip("payback:Q", format=".1f", title="months")])
+            hov2 = alt.selection_point(fields=["false rejects %"], nearest=True, on="pointerover", empty=False)
+            pts2 = alt.Chart(pd_[pd_["payback"] <= CAP]).mark_point(size=80, filled=True, color=ACCENT).encode(
+                x="false rejects %:Q", y="payback:Q", opacity=alt.condition(hov2, alt.value(1), alt.value(0)),
+                tooltip=[alt.Tooltip("false rejects %:Q", format=".2f"), alt.Tooltip("payback:Q", format=".1f", title="months")]).add_params(hov2)
+            layers = [band, band_t, pl, pts2]
+            if not never and o["payback_m"] <= CAP:
+                cur = pd.DataFrame({"false rejects %": [fpr * 100], "payback": [o["payback_m"]], "t": ["you are here"]})
+                layers += [alt.Chart(cur).mark_point(size=110, filled=True, color=ACCENT, stroke="white", strokeWidth=2).encode(x="false rejects %:Q", y="payback:Q"),
+                           alt.Chart(cur).mark_text(align="left", dx=10, dy=16, fontSize=13, color=MUTED).encode(x="false rejects %:Q", y="payback:Q", text="t:N")]
+            st.altair_chart(alt.layer(*layers).properties(height=280), width="stretch")
+
+        st.caption("Per converting line. Camera on the sheet at the rewinder; only the defective roll is ejected. "
+                   "Numbers and sources: roi/roi_model.xlsx. Tags: [SOURCE Sx], [ASSUMPTION], [ESTIMATE].")
+
+    # ================================================================ details (folded)
+    with st.expander("Scenarios: pessimistic, expected, optimistic"):
+        t0 = rc.bom_totals(bom0, inputs["Expected"])
+        rows = []
+        for name in rc.SCEN:
+            r = rc.compute(inputs[name], t0["total"], t0["hw"])
+            rows.append((name, r))
+        rows.append(("Your settings", o))
+        st.dataframe(pd.DataFrame([{
+            "Case": n, "Recall": f"{float(r['r_ai']):.1%}", "False rejects": f"{float(r['fpr']):.2%}",
+            "Rolls ejected per detection": f"{inputs[n]['rej_rolls'] if n in inputs else x['rej_rolls']:.0f}",
+            "CAPEX": M(float(r["capex"])), "Net/yr": M(float(r["net"])), "Payback": pb_txt(float(r["payback_m"])),
+            "3-yr net": M(float(r["net3"]))} for n, r in rows]).set_index("Case"), width="stretch")
+        st.caption("Pessimistic rejects the whole log (24 rolls) and runs at 1% false rejects, so it never pays back. "
+                   "Ejecting only the defective roll is what makes the business case.")
+
+    with st.expander("Where the money comes from"):
+        parts = pd.DataFrame({"item": ["A. Complaints avoided", "B. Drift waste cut early", "C. False rejects", "D. Labour", "OPEX", "Net"],
+                              "v": [o["A"], o["B"], o["C"], o["D"], -o["opex"], o["net"]]})
+        parts = parts[(parts["v"] != 0) | (parts["item"] == "Net")]
+        parts["M DA/yr"] = parts["v"] * n_lines / 1e6
+        parts["sign"] = np.where(parts["v"] >= 0, "gain", "cost")
+        st.altair_chart(alt.Chart(parts).mark_bar(cornerRadiusEnd=4, height=18).encode(
+            y=alt.Y("item:N", sort=None, title=None, axis=alt.Axis(labelLimit=240)),
+            x=alt.X("M DA/yr:Q", title="M DA per year"),
+            color=alt.Color("sign:N", scale=alt.Scale(domain=["gain", "cost"], range=[ACCENT, CRIT]), legend=None),
+            tooltip=["item", alt.Tooltip("M DA/yr:Q", format=",.2f")]).properties(height=200), width="stretch")
+        be = o["be_compl_strict"]
+        st.markdown(f"Complaints alone would need **{be:,.0f} avoided a year** to pay back in 12 months; one line gets about "
+                    f"**{o['compl_base']:,.0f}** [Essity 2.6/kt, S3]. The drift-waste saving carries the rest.")
+
+    with st.expander("Payback vs the model's detection threshold"):
+        ts = np.unique(np.quantile(sc, np.linspace(0, 1, 300)))
+        P = sc[None, :] >= ts[:, None]
+        r_arr = (P & (y == 1)).sum(1) / max((y == 1).sum(), 1)
+        f_arr = (P & (y == 0)).sum(1) / max((y == 0).sum(), 1)
+        ot = rc.compute(x, tot["total"], tot["hw"], r_ai=r_arr, fpr_ai=f_arr, cost_compl=cost_c)
+        pbt = np.asarray(ot["payback_m"], float)
+        best = int(np.argmax(ot["net"]))
+        td = pd.DataFrame({"threshold": ts, "payback": pbt, "recall": r_arr * 100, "fr": f_arr * 100})
+        td = td[np.isfinite(td["payback"]) & (td["payback"] <= CAP)]
+        if len(td):
+            ch = alt.Chart(td).mark_line(color=ACCENT, strokeWidth=2).encode(
+                x=alt.X("threshold:Q", scale=alt.Scale(zero=False)), y=alt.Y("payback:Q", title="payback (months)"),
+                tooltip=[alt.Tooltip("threshold:Q", format=".3f"), alt.Tooltip("payback:Q", format=".1f"),
+                         alt.Tooltip("recall:Q", format=".1f", title="recall %"), alt.Tooltip("fr:Q", format=".2f", title="false rejects %")])
+            rule = alt.Chart(pd.DataFrame({"t": [thr]})).mark_rule(color=MUTED, strokeDash=[4, 3]).encode(x="t:Q")
+            st.altair_chart((ch + rule).properties(height=240), width="stretch")
+        st.markdown(f"Best threshold **{ts[best]:.3f}**: recall {r_arr[best]:.1%}, false rejects {f_arr[best]:.2%}, "
+                    f"payback {pb_txt(pbt[best])}. Dashed line = the tab 3 threshold. Scores: {scores_src}.")
+        if "stand-in" in scores_src:
+            st.caption("These are stand-in scores, not a real model. Upload scores.csv in tab 3 for the real curve.")
+
+    with st.expander("Sources"):
         st.markdown("\n".join(f"- **{k}** [{n}]({u})" for k, (n, u) in sources.items()))
-        st.markdown("- **Official FX 3 Dec 2026**: [Bank of Algeria](https://www.bank-of-algeria.dz/taux-de-change-journalier/)")
+        st.markdown("- Official FX 3 Dec 2026: [Bank of Algeria](https://www.bank-of-algeria.dz/taux-de-change-journalier/)")
