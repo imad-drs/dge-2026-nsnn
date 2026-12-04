@@ -156,6 +156,19 @@ def random_point(mask, rng, margin=0):
     return int(xs[i]), int(ys[i])
 
 
+VIS_LOG = []
+
+
+def visibility(before, after, m):
+    """Mean grey-level change inside the defect mask (0-255). Below ~12 a person can't see it either."""
+    sel = m > 0
+    if not sel.any():
+        return 0.0
+    gb = cv2.cvtColor(before, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    ga = cv2.cvtColor(after, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    return float(np.abs(ga - gb)[sel].mean())
+
+
 def fibre_fringe(img, m, rng, px=3):
     """Torn paper edges are whiter and fluffy: brighten a thin ring around the cut."""
     ring = cv2.dilate(m, np.ones((odd(px * 2 + 1),) * 2, np.uint8)) & ~m
@@ -222,7 +235,7 @@ def draw_fold(img, sheet, size, rng):
     along = np.abs((xx - cx) * d[0] + (yy - cy) * d[1])
     inside = (along < L / 2) & (sheet > 0)
     shade = np.zeros((h, w), np.float32)
-    k = rng.uniform(0.12, 0.3)
+    k = rng.uniform(0.2, 0.4)
     side = (dist > 0) & (dist < band) & inside
     shade[side] = -k * (1 - dist[side] / band)  # shadow on one side
     crease = (np.abs(dist) < 1.5) & inside
@@ -232,6 +245,49 @@ def draw_fold(img, sheet, size, rng):
     m = np.zeros((h, w), np.uint8)
     cv2.line(m, tuple(int(v) for v in p0), tuple(int(v) for v in p1), 255, band)
     return m & sheet
+
+
+def draw_flap(img, sheet, size, rng):
+    """Folded-over flap (what most real folds look like): the paper beyond a crease line is mirrored
+    onto the sheet, the place it came from shows the backdrop, the flap is a bit darker."""
+    h, w = sheet.shape
+    cnts, _ = cv2.findContours(sheet, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    edge = max(cnts, key=cv2.contourArea)[:, 0, :].astype(np.float32)
+    M = cv2.moments(sheet)
+    C = np.array([M["m10"], M["m01"]]) / (M["m00"] + 1e-6)
+    area = (sheet > 0).sum()
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    for _ in range(8):
+        P = edge[rng.integers(len(edge))]
+        u = (C - P) / (np.linalg.norm(C - P) + 1e-6)
+        Q = P + u * size * rng.uniform(0.8, 2.0)
+        a = rng.uniform(-0.6, 0.6)
+        n = np.array([u[0] * np.cos(a) - u[1] * np.sin(a), u[0] * np.sin(a) + u[1] * np.cos(a)])
+        d = (xx - Q[0]) * n[0] + (yy - Q[1]) * n[1]
+        R = (d < 0) & (sheet > 0)  # the part that gets folded over
+        if 0.01 * area < R.sum() < 0.25 * area:
+            break
+    else:
+        return draw_fold(img, sheet, size, rng)
+    rx, ry = (xx - 2 * d * n[0]).astype(np.float32), (yy - 2 * d * n[1]).astype(np.float32)  # mirror across the crease
+    src_in = (rx >= 0) & (rx < w - 1) & (ry >= 0) & (ry < h - 1)
+    rxi, ryi = np.clip(rx.astype(int), 0, w - 1), np.clip(ry.astype(int), 0, h - 1)
+    Rp = (d >= 0) & src_in & R[ryi, rxi]
+    flap = cv2.remap(img, rx, ry, cv2.INTER_LINEAR)
+    bd = backdrop_color(img, sheet)
+    img[R] = np.clip(bd + rng.normal(0, 5, (int(R.sum()), 3)), 0, 255)
+    shade = rng.uniform(0.78, 0.95)
+    img[Rp] = np.clip(flap[Rp] * shade, 0, 255)
+    crease = (np.abs(d) < 1.5) & (Rp | (sheet > 0))
+    img[crease] = np.clip(img[crease] * rng.uniform(1.03, 1.12), 0, 255)
+    sheet[R] = 0
+    sheet[Rp] = 255
+    return ((R | Rp).astype(np.uint8)) * 255
+
+
+def draw_fold_any(img, sheet, size, rng):
+    """Half flaps (folded corner/edge), half creases (stronger shading than before)."""
+    return draw_flap(img, sheet, size, rng) if rng.random() < 0.5 else draw_fold(img, sheet, size, rng)
 
 
 def draw_stain(img, sheet, size, rng):
@@ -299,7 +355,7 @@ def draw_shape(img, sheet, frac, rng):
     return sheet.copy()  # label = the whole (bad) sheet
 
 
-DRAW = {"hole": draw_hole, "tear": draw_tear, "fold": draw_fold, "stain": draw_stain}
+DRAW = {"hole": draw_hole, "tear": draw_tear, "fold": draw_fold_any, "stain": draw_stain}
 
 
 # ------------------------------------------- transplant of real defects
@@ -649,15 +705,23 @@ def generate(args):
     clean = [Crop(p, rng) for p in train_def for _ in range(getattr(args, "crops", 3))]
     clean = [c for c in clean if c.ok]
     canvases = train_good + (train_def if getattr(args, "defect_canvas", True) else [])
+    # Crops are ALSO canvases for defects: otherwise "zoomed-in paper" would only ever be defect-free
+    # and the model could learn the shortcut "zoomed = good" instead of looking for defects.
+    canvases_crop = clean
     negatives = train_good + clean
-    print(f"Canvases: {len(train_good)} clean sheets + {len(canvases) - len(train_good)} defect photos; "
-          f"negatives: {len(train_good)} clean sheets + {len(clean)} clean crops")
+    print(f"Canvases: {len(train_good)} clean sheets + {len(canvases) - len(train_good)} defect photos "
+          f"+ {len(clean)} clean crops; negatives: {len(train_good)} clean sheets + {len(clean)} clean crops")
     if not canvases:
         print("No photos in train: skipping synthetic images.")
     classes = [c for c in args.classes if c in CLASSES]
     for i in range(args.n if canvases else 0):
         neg = negatives and rng.random() < args.good_frac  # defect-free example (fights false rejects)
-        pool = negatives if neg else canvases
+        # Same crop share (50%) among defect and defect-free images, so zoom level says nothing about the label.
+        use_crop = bool(clean) and rng.random() < 0.5
+        if neg:
+            pool = clean if use_crop or not train_good else train_good
+        else:
+            pool = canvases_crop if use_crop else canvases
         base = pool[rng.integers(len(pool))]
         img, sheet = base.img.copy(), base.sheet.copy()
         mask = base.mask.copy()  # real defects already on the canvas stay labelled
@@ -665,9 +729,15 @@ def generate(args):
             cls_tag, sev, method = "good", "", "clean_crop" if isinstance(base, Crop) else "aug_good"
         else:
             n_def = 2 if rng.random() < 0.15 else 1
-            for _ in range(n_def):
+            n_added = 0
+            for _ in range(n_def * 4):  # up to 4 tries per defect to get a VISIBLE one
+                if n_added >= n_def:
+                    break
+                before = img.copy()
                 c = classes[rng.integers(len(classes))]
                 sev = args.severities[rng.integers(len(args.severities))]
+                if c == "fold" and sev == "small":  # a 3-6% crease is invisible on embossed paper: unlearnable label
+                    sev = "medium"
                 lo, hi = (SHAPE_SEVERITY if c == "shape" else SEVERITY)[sev]
                 frac = rng.uniform(lo, hi)
                 size = frac * short_side(sheet)
@@ -687,13 +757,19 @@ def generate(args):
                 if m is None:
                     method = "procedural"
                     if c == "shape":
-                        if mask.any():  # reshaping would move the real defects off their labels
+                        if mask.any() or isinstance(base, Crop):  # real defects would lose their labels / no sheet outline
                             continue
                         m = draw_shape(img, sheet, frac, rng)
                         mask[mask > 0] = 0  # sheet changed: keep only the shape label
                     else:
                         m = DRAW[c](img, sheet, size, rng)
+                if c != "shape" and visibility(before, img, m) < getattr(args, "min_vis", 0):
+                    img[:] = before  # the label would be a defect nobody can see: undo and retry
+                    VIS_LOG.append(0)
+                    continue
+                VIS_LOG.append(1)
                 mask[(m > 0) & (mask == 0)] = CLASSES.index(c) + 1
+                n_added += 1
             if base.cls is not None:
                 method += "_on_defect_photo"
             cls_tag = "+".join(sorted({CLASSES[v - 1] for v in np.unique(mask) if v}))
@@ -705,6 +781,8 @@ def generate(args):
         img = photometric(img, rng)
         W.save("train", img, mask, method=method, source=base.path.name, cls=cls_tag, severity=sev, transform=fname)
 
+    if VIS_LOG:
+        print(f"Visibility filter (min {getattr(args, 'min_vis', 0)}): dropped {VIS_LOG.count(0)} of {len(VIS_LOG)} synthetic defects as invisible")
     W.finish()
     preview(out, seed=args.seed)
     stats = dataset_stats(out)
@@ -761,6 +839,7 @@ def main():
     ap.add_argument("--no-geo", dest="geo", action="store_false", help="turn off small tilt/zoom/perspective on synthetic images")
     ap.add_argument("--crops", type=int, default=3, help="clean-crop attempts per training defect photo (extra negatives)")
     ap.add_argument("--no-defect-canvas", dest="defect_canvas", action="store_false", help="paste synthetic defects on clean sheets only")
+    ap.add_argument("--min-vis", type=float, default=12, help="drop synthetic defects whose mean grey change is below this (0 = keep all)")
     ap.add_argument("--rot", action="store_true", help="add 90/270 deg rotations: 8 orientations per real photo instead of 4")
     ap.add_argument("--test-flips", action="store_true", help="also flip test photos (inflates n, off by default)")
     ap.add_argument("--clean", action="store_true", help="delete --out first")
