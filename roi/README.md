@@ -1,6 +1,8 @@
 # C. Line architecture + cost / ROI
 
-**Latest result (Expected scenario, literature KPIs, before our model's results):**
+**Update 4 Dec 2026, used for the pitch: target spec (recall 97%, false rejects 0.5% per roll) with ONE line-scan camera + reflected and transmitted light: CAPEX 2.86 M DA per line, net 3.41 M DA/yr, payback 10.0 months.** The workbook's Expected column (literature KPIs, same BOM) gives 10.5 months. The table below is the first version (2 area cameras, CAPEX 2.17 M DA).
+
+**First version (Expected scenario, literature KPIs, before our model's results):**
 **CAPEX ≈ 2.2 M DA per line, net savings ≈ 3.3 M DA/yr, payback ≈ 8 months, NPV (5 yr, 10%) ≈ 10 M DA. Escaped defects fall from ~900 to ~170 ppm.** [ESTIMATE: `roi_model.xlsx`]
 
 Two design choices decide the ROI:
@@ -26,8 +28,14 @@ Sanity check: published web-inspection paybacks are "< 6 months" [S23], the same
 
 Red-team fixes already applied: the export share of complaints went from 25% to 10% (25% is a 2028 target), the domestic complaint cost was cut, the defect rate was cut to 0.3% so escapes sit near the 200–500 ppm benchmark, line output was capped at ~20% of FADERCO, re-check labour was added to OPEX, a spares kit was added to the BOM, and installation is done during a planned stop. Known overlap: drift defects that escape are also inside lever A, which is small at expected values.
 
+## Live dashboard (ROI tab)
+`streamlit run vision/synth/dashboard.py` → tab **4. ROI**. Reads every input, tag and source from `roi_model.xlsx` and runs the same formulas in `roi_calc.py` (`python roi/roi_calc.py` checks CAPEX, OPEX, net and NPV of all 3 scenarios against the workbook). With the official rate of 3 Dec 2026 (138.03 DA/$, 150.07 DA/€, Bank of Algeria) payback moves from 7.9 to 8.1 months.
+
+**Watch out (shown on the dashboard):** at Expected values, complaints alone don't pay back in 12 months (break-even ≈ 52 complaints/yr incl. false-reject cost; one line gets ≈ 34). The payback leans on the drift-waste saving too. Ask the coach for the drift frequency and complaint count.
+
 ## Files
 - `roi_model.xlsx`: the model, with live formulas. Sheets: **Dashboard** (answer), **Inputs** (every number, three scenarios, tag + source), **Model_KPIs** (paste the test-set confusion matrix here), **Savings** (confusion matrix on a year of production + levers A–D), **BOM**, **Finance** (payback, NPV, IRR, break-even, N-line scale-up), **Sources**.
+- `roi_calc.py`: the same model in Python, used by the dashboard.
 - `build_roi_model.py`: rebuilds the workbook from code: `python roi/build_roi_model.py`, then recalculate with `python .claude/skills/xlsx/scripts/recalc.py roi/roi_model.xlsx` (or just open it in Excel).
 
 ## How to plug in the model results (~18:00)
@@ -38,7 +46,7 @@ Red-team fixes already applied: the export share of complaints went from 25% to 
 ## The logic in one line
 `logs/yr × defect rate × (AI recall − manual recall)` = escapes avoided → complaints avoided (Essity rate 2.6 per kt [S3]) × cost per complaint, **plus** drift waste avoided (events × minutes saved × logs/min × loss per log), **minus** false rejects (good logs × FPR × (1 − re-check) × loss per log), minus OPEX.
 
-Camera = sheet web at the rewinder (both faces). Decision = one **log**; ejection = only the roll lane where the defect sits, after the log saw. Lines already reject logs at every mother-roll change [S5]. Time budget at 20 logs/min = **3,000 ms per log** (≈ 116 ms per roll), so a 10 ms model × 2 cameras uses under 1% of it.
+Camera = one 4k line-scan camera on the sheet web at the rewinder: top face in reflected light, holes and tears through the sheet in transmitted light (stains and folds on the hidden face are a known limit). Decision = one **log**; ejection = only the roll lane where the defect sits, after the log saw. Lines already reject logs at every mother-roll change [S5]. Throughput, not latency, is the constraint: 2.6 m × 500 m/min at 0.63 mm/px = ~131 tiles of 640 px per second, so the model needs ≤ 7 ms per tile (GPU) and ≤ 50 ms decision latency.
 
 ## Confusion matrix (what each cell means for FADERCO)
 | | AI says defect (reject) | AI says good (pass) |
@@ -69,19 +77,21 @@ Recall = TP/(TP+FN). False-reject rate = FP/(FP+TN). Accuracy = (TP+TN)/all, whi
 ## Bill of materials (1 inspection station = 1 line)
 | Item | Qty | Unit price | DA (landed ×1.35) | Tag |
 |---|---|---|---|---|
-| Hikrobot MV-CS050-10GC 5 MP GigE camera (both faces of the sheet) | 2 | $990 | 360,855 | SOURCE [S19] |
-| 12 mm C-mount lens | 2 | $250 | 91,125 | ASSUMPTION |
-| 300 mm LED bar + strobe controller | 2 | $450 | 164,025 | ASSUMPTION |
+| Basler racer 2 r2L4096-29gm line-scan camera, 4k, 29 kHz, GigE | 1 | $857 | 156,188 | SOURCE [S25] |
+| Line-scan lens | 1 | $400 | 72,900 | ASSUMPTION |
+| 2.6 m reflected LED line light + strobe controller | 1 | $2,500 | 455,625 | ASSUMPTION (quote) |
+| 2.6 m transmitted LED backlight | 1 | $2,500 | 455,625 | ASSUMPTION (quote) |
 | Industrial PC + GPU (alt: Jetson Orin Nano Super $249 [S21]) | 1 | $2,500 | 455,625 | ASSUMPTION |
 | STM32 Nucleo-F446RE + 24 V I/O | 1 | $50 | 9,113 | ASSUMPTION |
 | Trigger sensor | 1 | $150 | 27,338 | ASSUMPTION |
 | Festo VUVG 5/2 solenoid valve | 1 | $91.90 | 16,749 | SOURCE [S20] |
 | Reject flap / air nozzle + FRL (reuse the line's reject gate if it has one) | 1 | $350 | 63,788 | ASSUMPTION |
 | IP65 enclosure, mounts, cables, PoE switch, UPS | 1 | $900 | 164,025 | ASSUMPTION |
+| 4 TB NAS (flagged images for retraining) | 1 | $400 | 72,900 | ASSUMPTION |
 | Spares kit (camera + lens + PC SSD image) | 1 | $1,300 | 236,925 | ASSUMPTION |
 | Integration (2 eng × 15 d, planned stop), on-site labelling (10 d), training (2 d) | 42 d | 7,091 DA/d | 297,818 | ESTIMATE [S18] |
-| Contingency 15% | | | 283,108 | ASSUMPTION |
-| **Total** | | | **≈ 2.17 M DA** | |
+| Contingency 15% | | | 372,693 | ASSUMPTION |
+| **Total** | | | **≈ 2.86 M DA** | |
 
 FX: 135 DA/$ [ASSUMPTION, team rate]; 151.0 DA/€ official [S16]. Discount rate 10% = Bank of Algeria policy rate 2.75% [S17] + risk premium [ASSUMPTION].
 
@@ -112,7 +122,8 @@ FX: 135 DA/$ [ASSUMPTION, team rate]; 151.0 DA/€ official [S16]. Discount rate
 | S16 | [Observ'Algérie, official EUR/DZD, 16 Nov 2026](https://observalgerie.com/2026/11/16/economie/taux-de-change-en-algerie-leuro-baisse-face-au-dinar-voici-les-cours-officiel-et-parallele/) |
 | S17 | [Bank of Algeria policy rate 2.75%](https://www.tunisienumerique.com/la-banque-dalgerie-abaisse-son-taux-directeur-de-25-points-de-base-pour-le-fixer-a-275/) |
 | S18 | [Les Afriques, salaries in Algeria 2026](https://lesafriques.com/en/2026/06/smic-algeria-2026-15-all-salaries-by-sector/) |
-| S19 | [Hikrobot MV-CS050-10GC price](https://www.roboticscenter.ai/store/product/hikrobot-mv-cs050-10gc/) |
+| S19 | [Hikrobot MV-CS050-10GC price](https://www.roboticscenter.ai/store/product/hikrobot-mv-cs050-10gc/) (first version only) |
+| S25 | [Basler racer 2 r2L4096-29gm, USD 857 net list](https://www.baslerweb.com/en-us/shop/r2l4096-29gm) |
 | S20 | [Festo VUVG valve price, Tameson](https://tameson.com/products/festo-5-2-monostable-air-solenoid-valve-g1-8-700-780l-min-574371) |
 | S21 | [NVIDIA Jetson Orin Nano Super](https://blogs.nvidia.com/blog/jetson-generative-ai-supercomputer) |
 | S22 | [Elementary tissue case study](https://elementaryml.com/success-stories/case-study-automated-inspection-packaging) |

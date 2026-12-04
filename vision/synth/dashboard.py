@@ -6,6 +6,7 @@
 Tab 1 Dataset    : sliders for the generator (synth.py), one-defect playground, build + download.
 Tab 2 Line+camera: line speed, web width, camera, exposure, latency -> mm/px, blur, coverage, time budget.
 Tab 3 Threshold  : model scores (CSV or stand-in) -> recall, false rejects, accuracy, DA/yr.
+Tab 4 ROI        : 5 sliders -> payback, net savings, 3-year net; cash flow, scenarios, payback vs threshold (roi_tab.py).
 Numbers default to roi/roi_model.xlsx "Expected" column. Every default is an ASSUMPTION unless tagged.
 """
 import shutil
@@ -22,10 +23,11 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent))
 import synth  # noqa: E402
+import roi_tab  # noqa: E402
 
 st.set_page_config(page_title="Smart QC dashboard", layout="wide")
-st.title("Smart QC: dataset, line and threshold")
-tab1, tab2, tab3 = st.tabs(["1. Dataset", "2. Line + camera", "3. Threshold + KPIs"])
+st.title("Smart QC: dataset, line, threshold and ROI")
+tab1, tab2, tab3, tab4 = st.tabs(["1. Dataset", "2. Line + camera", "3. Threshold + KPIs", "4. ROI"])
 
 
 @st.cache_resource
@@ -145,6 +147,15 @@ with tab1:
 
 # ================================================================ TAB 2
 with tab2:
+    demo_vid = Path(__file__).parent / "media" / "scroll_demo.mp4"
+    if demo_vid.exists():
+        v1, v2 = st.columns([3, 2])
+        v1.video(str(demo_vid), loop=True, autoplay=True, muted=True)
+        v2.markdown("**The line in action** (simulation)\n\n"
+                    "The web scrolls under the line-scan camera. Each defect gets a box and a score, "
+                    "and its roll lane (red column) goes into the reject queue. After the log saw, only that roll is ejected, "
+                    "not the whole log.\n\nSynthetic tissue, demo scale, not FADERCO data.")
+        st.divider()
     st.caption("Defaults: roi_model.xlsx Expected column + assumptions. Ask the coach for the real line speed.")
     l1, l2, l3 = st.columns(3)
     with l1:
@@ -210,6 +221,7 @@ with tab3:
     up = st.file_uploader("scores.csv", type="csv", key="scores")
     s1, s2 = st.columns([1, 2])
     with s1:
+        scores_src = "uploaded scores.csv" if up is not None else "stand-in scores"
         if up is not None:
             df = pd.read_csv(up)
             y, sc = df["label"].to_numpy().astype(int), df["score"].to_numpy().astype(float)
@@ -275,3 +287,7 @@ with tab3:
     k[3].metric("False-reject cost", f"{loss / 1e6:,.2f} M DA/yr")
     st.caption("Partial view (escapes and false rejects only). The full ROI (drift waste, OPEX, CAPEX, payback) is roi/roi_model.xlsx. "
                "Escape cost = Essity complaint rate 2.6/kt × avg claim 54.5k DA ÷ escapes today [ESTIMATE].")
+
+# ================================================================ TAB 4
+with tab4:
+    roi_tab.render(y, sc, thr, scores_src)
